@@ -323,6 +323,8 @@ export async function reviewContributionReceipt(input: {
     rejectionReason: input.decision === "reject" ? reason : null,
     reviewedAt,
     membershipStatus,
+    previousConfirmedAmount: member.confirmedAmount,
+    previousCircleContributedAmount: workspace.circle.contributedAmount,
     nextConfirmedAmount,
     nextCircleContributedAmount,
     auditAction:

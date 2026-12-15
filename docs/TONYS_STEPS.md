@@ -1,12 +1,15 @@
 # Tony's steps
 
-Updated 15 December 2026 for Stage 0. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
+Updated 15 December 2026 for Stage 1. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
 
 **Approval comes first.** The engineer must ask Tony before each billable action, DNS change, store upload or submission, switch to live payment keys, real payment or refund, real migration and deletion of real user data. A tick here does not authorise any of these. Include the scope, cost, environment and rollback plan when asking. Use local tests and sandbox accounts while approvals are pending.
 
 ## Stages 0 and 1 | Access
 
 - [ ] If GitHub requests access, sign in to [GitHub](https://github.com/) with the account that owns BondCircle. Open the repository, then **Pull requests > #1** and **Actions > CI**. Verify the repository and branch before accepting any sign-in prompt. If Actions needs a billable runner or an increase in allowance, stop for spending approval. The engineer handles branches, pull requests and checks.
+
+- [x] GitHub access confirmed. The [plan PR](https://github.com/Bukassi600104/circlebond/pull/2) merged into [PR #1](https://github.com/Bukassi600104/circlebond/pull/1). No new sign-in is needed for the baseline.
+- [ ] At release, if the former site still serves traffic, open [Vercel](https://vercel.com/dashboard), select the team that owns bondcircles.com, select the project and open **Deployments > Production**. Record the active commit and rollback deployment privately. Keep the old site available until the approved web cutover. This does not block local development.
 
 ## Stage 2 | Test services
 

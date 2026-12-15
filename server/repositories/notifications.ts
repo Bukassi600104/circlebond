@@ -249,6 +249,10 @@ export async function emitCircleNotification(input: {
   recipients = recipients.filter(({ user }) => user.id !== input.actorId);
 
   const deepLink = `/account/circles/${circle.id}`;
+  const entityKey =
+    input.type === "deadline_approaching"
+      ? `${circle.id}:${input.entityId}`
+      : input.entityId;
   await Promise.all(
     recipients.map(({ user, notificationsMuted }) =>
       createForRecipient({
@@ -257,7 +261,7 @@ export async function emitCircleNotification(input: {
         circleName: circle.name,
         type: input.type,
         deepLink,
-        dedupeKey: `${input.type}:${input.entityId}:${user.id}`,
+        dedupeKey: `${input.type}:${entityKey}:${user.id}`,
         muted: notificationsMuted,
         important: input.important,
       }),

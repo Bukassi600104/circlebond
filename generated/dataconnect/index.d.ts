@@ -30,6 +30,7 @@ export interface AcceptInvitationWithMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -91,6 +92,7 @@ export interface ApproveInvitationMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -2763,9 +2765,9 @@ export interface RetentionPurgeAttempt_Key {
 }
 
 export interface ReviewReceiptWithAuditData {
-  receipt_update?: Receipt_Key | null;
-  circleMembership_update?: CircleMembership_Key | null;
-  circle_update?: Circle_Key | null;
+  circle_update: number;
+  receipt_update: number;
+  circleMembership_update: number;
   circleAuditEntry_insert: CircleAuditEntry_Key;
   activityLog_insert: ActivityLog_Key;
 }
@@ -2779,6 +2781,8 @@ export interface ReviewReceiptWithAuditVariables {
   rejectionReason?: string | null;
   reviewedAt: TimestampString;
   membershipStatus: string;
+  previousConfirmedAmount: number;
+  previousCircleContributedAmount: number;
   nextConfirmedAmount: number;
   nextCircleContributedAmount: number;
   auditAction: string;

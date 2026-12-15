@@ -10418,6 +10418,7 @@ export interface AcceptInvitationWithMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -10481,6 +10482,7 @@ export default function AcceptInvitationWithMembershipComponent() {
     userId: ..., 
     role: ..., 
     expectedAmount: ..., 
+    expectedMemberLimit: ...,
     nextMemberCount: ..., 
     nextInvitationState: ..., 
     nextUseCount: ..., 
@@ -10488,7 +10490,7 @@ export default function AcceptInvitationWithMembershipComponent() {
   };
   mutation.mutate(acceptInvitationWithMembershipVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+  mutation.mutate({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -10891,6 +10893,8 @@ export interface ReviewReceiptWithAuditVariables {
   rejectionReason?: string | null;
   reviewedAt: TimestampString;
   membershipStatus: string;
+  previousConfirmedAmount: number;
+  previousCircleContributedAmount: number;
   nextConfirmedAmount: number;
   nextCircleContributedAmount: number;
   auditAction: string;
@@ -10907,9 +10911,9 @@ To execute the Mutation, call `UseMutationResult.mutate()`. This function execut
 To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `ReviewReceiptWithAudit` Mutation is of type `ReviewReceiptWithAuditData`, which is defined in [dataconnect/index.d.ts](../index.d.ts). It has the following fields:
 ```javascript
 export interface ReviewReceiptWithAuditData {
-  receipt_update?: Receipt_Key | null;
-  circleMembership_update?: CircleMembership_Key | null;
-  circle_update?: Circle_Key | null;
+  circle_update: number;
+  receipt_update: number;
+  circleMembership_update: number;
   circleAuditEntry_insert: CircleAuditEntry_Key;
   activityLog_insert: ActivityLog_Key;
 }
@@ -10956,6 +10960,8 @@ export default function ReviewReceiptWithAuditComponent() {
     rejectionReason: ..., // optional
     reviewedAt: ..., 
     membershipStatus: ..., 
+    previousConfirmedAmount: ...,
+    previousCircleContributedAmount: ...,
     nextConfirmedAmount: ..., 
     nextCircleContributedAmount: ..., 
     auditAction: ..., 
@@ -10963,7 +10969,7 @@ export default function ReviewReceiptWithAuditComponent() {
   };
   mutation.mutate(reviewReceiptWithAuditVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
+  mutation.mutate({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., previousConfirmedAmount: ..., previousCircleContributedAmount: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -10982,9 +10988,9 @@ export default function ReviewReceiptWithAuditComponent() {
 
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
+    console.log(mutation.data.circle_update);
     console.log(mutation.data.receipt_update);
     console.log(mutation.data.circleMembership_update);
-    console.log(mutation.data.circle_update);
     console.log(mutation.data.circleAuditEntry_insert);
     console.log(mutation.data.activityLog_insert);
   }
@@ -11013,6 +11019,7 @@ export interface ApproveInvitationMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -11077,6 +11084,7 @@ export default function ApproveInvitationMembershipComponent() {
     userId: ..., 
     role: ..., 
     expectedAmount: ..., 
+    expectedMemberLimit: ...,
     nextMemberCount: ..., 
     nextInvitationState: ..., 
     nextUseCount: ..., 
@@ -11084,7 +11092,7 @@ export default function ApproveInvitationMembershipComponent() {
   };
   mutation.mutate(approveInvitationMembershipVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+  mutation.mutate({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {

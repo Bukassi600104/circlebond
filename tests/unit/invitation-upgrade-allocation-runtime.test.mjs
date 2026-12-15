@@ -199,6 +199,7 @@ for (const type of ["gift", "support"]) {
           );
           assert.equal(joins[index].variables.userId, `new-member-${index}`);
           assert.equal(joins[index].variables.nextMemberCount, index + 2);
+          assert.equal(joins[index].variables.expectedMemberLimit, 10);
         }
         assert.equal(
           f.existingMembers.reduce((sum, m) => sum + m.expectedAmount, 0),

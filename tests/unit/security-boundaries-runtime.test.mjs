@@ -378,3 +378,69 @@ test("SMTP exceptions are neither logged nor persisted as personal/provider deta
     /private@example|provider-secret|123456/,
   );
 });
+
+test("deadline reminders reach a member once per circle sharing a deadline", async () => {
+  const deadline = "2026-12-18";
+  const circles = ["gift", "support"].map((id) => ({ id, deadline }));
+  const member = { id: "member", displayName: "Member" };
+  const writes = [];
+  const db = {
+    async executeQuery(operation, variables) {
+      if (operation === "GetDeadlineNotificationCandidates") {
+        return { data: { circles } };
+      }
+      if (operation === "GetNotificationContext") {
+        const id = variables.circleId;
+        return {
+          data: {
+            circle: { id, name: id },
+            circleMemberships: [{ role: "member", user: member }],
+          },
+        };
+      }
+      assert.equal(operation, "GetNotificationDedupe");
+      const notifications = writes.filter(
+        (row) =>
+          row.recipientId === variables.recipientId &&
+          row.dedupeKey === variables.dedupeKey,
+      );
+      return { data: { notifications } };
+    },
+    async executeMutation(operation, variables) {
+      assert.equal(operation, "CreateNotification");
+      writes.push({ ...variables, id: variables.notificationId });
+    },
+  };
+  const { exports } = await loadModule("server/repositories/notifications.ts", {
+    "server-only": {},
+    "node:crypto": { randomUUID },
+    "@/lib/logger": {},
+    "@/server/firebase/data-connect": { getBondCircleDataConnect: () => db },
+    "@/server/notifications/email": {},
+    "@/lib/circle-pricing": {},
+    "@/server/pricing": {},
+    "@/server/notifications/rules": {
+      isNotificationAllowed: () => true,
+      notificationCopy: () => ({ title: "Reminder", body: "Open the app" }),
+      safeDeepLink: (path) => path,
+    },
+  });
+  const today = new Date("2026-12-15T08:00:00Z");
+  await exports.processDeadlineNotifications(today);
+  assert.deepEqual(
+    writes.map(({ circleId, recipientId }) => [circleId, recipientId]),
+    [
+      ["gift", member.id],
+      ["support", member.id],
+    ],
+  );
+  await exports.processDeadlineNotifications(today);
+  assert.equal(writes.length, 2);
+
+  await exports.emitCircleNotification({
+    circleId: "gift",
+    type: "receipt_confirmed",
+    entityId: "receipt",
+  });
+  assert.equal(writes.at(-1).dedupeKey, "receipt_confirmed:receipt:member");
+});

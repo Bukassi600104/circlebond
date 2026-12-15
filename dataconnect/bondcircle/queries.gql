@@ -1765,6 +1765,7 @@ mutation AcceptInvitationWithMembership(
   $userId: String!
   $role: String!
   $expectedAmount: Int!
+  $expectedMemberLimit: Int!
   $nextMemberCount: Int!
   $nextInvitationState: String!
   $nextUseCount: Int!
@@ -1774,7 +1775,7 @@ mutation AcceptInvitationWithMembership(
     where: {
       id: { eq: $circleId }
       memberCount: { eq_expr: "vars.nextMemberCount - 1" }
-      memberLimit: { ge: $nextMemberCount }
+      memberLimit: { eq: $expectedMemberLimit, ge: $nextMemberCount }
       status: { in: ["published", "active", "target_reached", "fulfilment"] }
       activationStatus: { in: ["active", "grandfathered"] }
       requireCreatorApproval: { eq: false }
@@ -2095,13 +2096,29 @@ mutation ReviewReceiptWithAudit(
   $rejectionReason: String
   $reviewedAt: Timestamp!
   $membershipStatus: String!
+  $previousConfirmedAmount: Int!
+  $previousCircleContributedAmount: Int!
   $nextConfirmedAmount: Int!
   $nextCircleContributedAmount: Int!
   $auditAction: String!
   $materialChanges: String!
 ) @auth(level: NO_ACCESS) @transaction {
-  receipt_update(
-    key: { id: $receiptId }
+  circle_update: circle_updateMany(
+    where: {
+      id: { eq: $circleId }
+      status: { in: ["active", "published"] }
+      contributedAmount: { eq: $previousCircleContributedAmount }
+    }
+    data: { contributedAmount: $nextCircleContributedAmount, updatedAt: $reviewedAt }
+  )
+    @check(expr: "this == 1", message: "Circle balance or status changed")
+  receipt_update: receipt_updateMany(
+    where: {
+      id: { eq: $receiptId }
+      circleId: { eq: $circleId }
+      uploadedById: { eq: $uploaderId }
+      status: { in: ["awaiting_confirmation", "overpayment_review"] }
+    }
     data: {
       status: $receiptStatus
       rejectionReason: $rejectionReason
@@ -2109,20 +2126,20 @@ mutation ReviewReceiptWithAudit(
       reviewedAt: $reviewedAt
     }
   )
-  circleMembership_update(
-    key: { circleId: $circleId, userId: $uploaderId }
+    @check(expr: "this == 1", message: "Receipt already reviewed or unavailable")
+  circleMembership_update: circleMembership_updateMany(
+    where: {
+      circleId: { eq: $circleId }
+      userId: { eq: $uploaderId }
+      membershipStatus: { eq: "joined" }
+      confirmedAmount: { eq: $previousConfirmedAmount }
+    }
     data: {
       contributionStatus: $membershipStatus
       confirmedAmount: $nextConfirmedAmount
     }
   )
-  circle_update(
-    key: { id: $circleId }
-    data: {
-      contributedAmount: $nextCircleContributedAmount
-      updatedAt: $reviewedAt
-    }
-  )
+    @check(expr: "this == 1", message: "Member balance or membership changed")
   circleAuditEntry_insert(
     data: {
       circle: { id: $circleId }
@@ -2151,6 +2168,7 @@ mutation ApproveInvitationMembership(
   $userId: String!
   $role: String!
   $expectedAmount: Int!
+  $expectedMemberLimit: Int!
   $nextMemberCount: Int!
   $nextInvitationState: String!
   $nextUseCount: Int!
@@ -2160,7 +2178,7 @@ mutation ApproveInvitationMembership(
     where: {
       id: { eq: $circleId }
       memberCount: { eq_expr: "vars.nextMemberCount - 1" }
-      memberLimit: { ge: $nextMemberCount }
+      memberLimit: { eq: $expectedMemberLimit, ge: $nextMemberCount }
       status: { in: ["published", "active", "target_reached", "fulfilment"] }
       activationStatus: { in: ["active", "grandfathered"] }
     }

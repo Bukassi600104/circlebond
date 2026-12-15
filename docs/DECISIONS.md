@@ -41,6 +41,10 @@ Accepted 15 December 2026. The [numbered checklist](PLAN.md#requirements-checkli
 | 10.1 to 10.6             | Legal placeholders, consent, privacy declarations, deletion, moderation and NDPC actions                                                                                                          | [Legal](PLAN.md#10-legal-privacy-and-stores), components/legal/legalDocuments.ts, docs/release/store-privacy.md, docs/TONYS_STEPS.md  |
 | 11                       | Strict Stages 0 through 10 with fresh proof and a preview from Stage 4                                                                                                                            | [Delivery gates](PLAN.md#delivery-gates), docs/stages/                                                                                |
 
+## Baseline implementation
+
+[Stage 0](stages/0.md) merged through PR #2 into PR #1. The [Stage 1 review](stages/1.md) records package.json, package-lock.json, the connector in dataconnect/bondcircle/queries.gql and the invitation, contribution and notification repositories. For 1.3 and 11, vercel.json prevents an automatic production rollout from main during migration. The current connector and app must be tested together before any deployment.
+
 ## Implementation assumptions to verify
 
 The API stays under the existing /api/v1 prefix. Use trusted location plus a declaration for the Nigeria check, without making a Nigerian phone number mandatory. Use exact 30 day contribution blocks and calendar months for retention. Treat the 25th order as valid and require the upgrade for the next one. A separate creator sees a redacted anonymous donor receipt. Keep receipt originals private if redaction is unreliable. The platform policy checks in the plan remain open for release.

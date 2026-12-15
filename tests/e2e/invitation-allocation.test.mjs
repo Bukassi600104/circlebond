@@ -750,6 +750,64 @@ for (const state of ["completed", "revoked", "expired"]) {
   });
 }
 
+for (const approval of [false, true]) {
+  test(`real ${approval ? "approval" : "acceptance"} rejects a share calculated before a concurrent upgrade and allows retry`, async () => {
+    const setup = await repository();
+    const fixture = await circle();
+    const created = await invitation(setup, fixture, {
+      requireApproval: approval,
+    });
+    const member = await user("upgrade-race");
+    if (approval) {
+      const request = await accept(setup, created, member);
+      assert.equal(request.status, "approval_pending");
+    }
+
+    const operation = approval
+      ? "ApproveInvitationMembership"
+      : "AcceptInvitationWithMembership";
+    let staleAmount;
+    const racing = await repository(async (name, variables) => {
+      if (name !== operation) return;
+      // Place the upgrade between the repository's share calculation and write.
+      await writeCircle(fixture, { memberLimit: 10, pricingPlan: "standard" });
+      staleAmount = variables.expectedAmount;
+    });
+    const attempt = (repo) =>
+      approval
+        ? repo.approveInvitationMembership(
+            fixture.id,
+            created.id,
+            member.id,
+            fixture.creator.id,
+          )
+        : accept(repo, created, member);
+    await assert.rejects(attempt(racing));
+    assert.equal(staleAmount, 1000);
+    const detail = await setup.loadInvitationByToken(created.token);
+    assert.equal(detail.circle.memberLimit, 10);
+    assert.equal(detail.circle.memberCount, 1);
+    assert.equal(detail.useCount, 0);
+    assert.deepEqual(
+      Array.from(detail.acceptances, (row) => row.status),
+      approval ? ["pending"] : [],
+    );
+    assert.equal((await members(fixture.id)).length, 1);
+
+    await attempt(setup);
+    const stored = await members(fixture.id);
+    assert.equal(stored.length, 2);
+    assert.equal(
+      stored.find((row) => row.user.id === member.id).expectedAmount,
+      223,
+    );
+    assert.equal(
+      (await setup.loadInvitationByToken(created.token)).useCount,
+      1,
+    );
+  });
+}
+
 for (const type of ["gift", "support"])
   for (const approval of [false, true]) {
     test(`real ${type} capacity upgrade ${approval ? "approval" : "acceptance"} preserves assigned and confirmed history and fills remaining places`, async () => {

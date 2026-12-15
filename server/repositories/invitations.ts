@@ -167,7 +167,7 @@ export async function listCircleInvitations(circleId: string) {
   );
 }
 
-async function expectedMembershipAmount(
+async function membershipAllocation(
   circleId: string,
   currentMembers: number,
   invitationAmount: number,
@@ -186,14 +186,16 @@ async function expectedMembershipAmount(
   >("GetCircleEngineRecord", { circleId });
   const circle = data.circle;
   if (!circle) throw new Error("Circle not found.");
+  // Bind the write to the same capacity used to calculate this member's share.
+  const expectedMemberLimit = circle.memberLimit;
   if (
     !["gift", "support"].includes(circle.type) ||
     circle.contributionMode === "custom"
   )
-    return invitationAmount;
+    return { expectedAmount: invitationAmount, expectedMemberLimit };
   const capacity = calculateEqualSlotAllocations(
     circle.targetAmount,
-    circle.memberLimit,
+    expectedMemberLimit,
   ).length;
   if (!currentMembers || data.circleMemberships.length !== currentMembers)
     throw new CircleRuleError(
@@ -219,9 +221,11 @@ async function expectedMembershipAmount(
       "ACTIVITY_NOT_ALLOWED",
     );
   // Existing assignments stay fixed; only unfilled places share the remaining target.
-  return remainingTarget === 0 || remainingPlaces === 1
-    ? remainingTarget
-    : calculateEqualSlotAllocations(remainingTarget, remainingPlaces)[0];
+  const expectedAmount =
+    remainingTarget === 0 || remainingPlaces === 1
+      ? remainingTarget
+      : calculateEqualSlotAllocations(remainingTarget, remainingPlaces)[0];
+  return { expectedAmount, expectedMemberLimit };
 }
 
 export async function assertCanManageInvitations(
@@ -462,11 +466,11 @@ export async function respondToInvitation(
       circleId: invitation.circle.id,
       userId: user.id,
       role: "member",
-      expectedAmount: await expectedMembershipAmount(
+      ...(await membershipAllocation(
         invitation.circle.id,
         currentMembers,
         invitation.expectedAmount,
-      ),
+      )),
       nextMemberCount: currentMembers + 1,
       nextInvitationState,
       nextUseCount,
@@ -514,11 +518,11 @@ export async function approveInvitationMembership(
       actorId,
       userId,
       role: "member",
-      expectedAmount: await expectedMembershipAmount(
+      ...(await membershipAllocation(
         circleId,
         currentMembers,
         invitation.expectedAmount,
-      ),
+      )),
       nextMemberCount: currentMembers + 1,
       nextInvitationState:
         nextUseCount >= invitation.maxUses ? "accepted" : "sent",

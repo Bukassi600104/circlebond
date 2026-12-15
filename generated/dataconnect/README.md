@@ -13088,6 +13088,7 @@ export interface AcceptInvitationWithMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -13121,6 +13122,7 @@ const acceptInvitationWithMembershipVars: AcceptInvitationWithMembershipVariable
   userId: ..., 
   role: ..., 
   expectedAmount: ..., 
+  expectedMemberLimit: ...,
   nextMemberCount: ..., 
   nextInvitationState: ..., 
   nextUseCount: ..., 
@@ -13131,7 +13133,7 @@ const acceptInvitationWithMembershipVars: AcceptInvitationWithMembershipVariable
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await acceptInvitationWithMembership(acceptInvitationWithMembershipVars);
 // Variables can be defined inline as well.
-const { data } = await acceptInvitationWithMembership({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+const { data } = await acceptInvitationWithMembership({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -13169,6 +13171,7 @@ const acceptInvitationWithMembershipVars: AcceptInvitationWithMembershipVariable
   userId: ..., 
   role: ..., 
   expectedAmount: ..., 
+  expectedMemberLimit: ...,
   nextMemberCount: ..., 
   nextInvitationState: ..., 
   nextUseCount: ..., 
@@ -13178,7 +13181,7 @@ const acceptInvitationWithMembershipVars: AcceptInvitationWithMembershipVariable
 // Call the `acceptInvitationWithMembershipRef()` function to get a reference to the mutation.
 const ref = acceptInvitationWithMembershipRef(acceptInvitationWithMembershipVars);
 // Variables can be defined inline as well.
-const ref = acceptInvitationWithMembershipRef({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+const ref = acceptInvitationWithMembershipRef({ invitationId: ..., circleId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -13698,6 +13701,8 @@ export interface ReviewReceiptWithAuditVariables {
   rejectionReason?: string | null;
   reviewedAt: TimestampString;
   membershipStatus: string;
+  previousConfirmedAmount: number;
+  previousCircleContributedAmount: number;
   nextConfirmedAmount: number;
   nextCircleContributedAmount: number;
   auditAction: string;
@@ -13710,9 +13715,9 @@ Recall that executing the `ReviewReceiptWithAudit` mutation returns a `MutationP
 The `data` property is an object of type `ReviewReceiptWithAuditData`, which is defined in [dataconnect/index.d.ts](./index.d.ts). It has the following fields:
 ```typescript
 export interface ReviewReceiptWithAuditData {
-  receipt_update?: Receipt_Key | null;
-  circleMembership_update?: CircleMembership_Key | null;
-  circle_update?: Circle_Key | null;
+  circle_update: number;
+  receipt_update: number;
+  circleMembership_update: number;
   circleAuditEntry_insert: CircleAuditEntry_Key;
   activityLog_insert: ActivityLog_Key;
 }
@@ -13733,6 +13738,8 @@ const reviewReceiptWithAuditVars: ReviewReceiptWithAuditVariables = {
   rejectionReason: ..., // optional
   reviewedAt: ..., 
   membershipStatus: ..., 
+  previousConfirmedAmount: ...,
+  previousCircleContributedAmount: ...,
   nextConfirmedAmount: ..., 
   nextCircleContributedAmount: ..., 
   auditAction: ..., 
@@ -13743,24 +13750,24 @@ const reviewReceiptWithAuditVars: ReviewReceiptWithAuditVariables = {
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await reviewReceiptWithAudit(reviewReceiptWithAuditVars);
 // Variables can be defined inline as well.
-const { data } = await reviewReceiptWithAudit({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
+const { data } = await reviewReceiptWithAudit({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., previousConfirmedAmount: ..., previousCircleContributedAmount: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
 const { data } = await reviewReceiptWithAudit(dataConnect, reviewReceiptWithAuditVars);
 
+console.log(data.circle_update);
 console.log(data.receipt_update);
 console.log(data.circleMembership_update);
-console.log(data.circle_update);
 console.log(data.circleAuditEntry_insert);
 console.log(data.activityLog_insert);
 
 // Or, you can use the `Promise` API.
 reviewReceiptWithAudit(reviewReceiptWithAuditVars).then((response) => {
   const data = response.data;
+  console.log(data.circle_update);
   console.log(data.receipt_update);
   console.log(data.circleMembership_update);
-  console.log(data.circle_update);
   console.log(data.circleAuditEntry_insert);
   console.log(data.activityLog_insert);
 });
@@ -13782,6 +13789,8 @@ const reviewReceiptWithAuditVars: ReviewReceiptWithAuditVariables = {
   rejectionReason: ..., // optional
   reviewedAt: ..., 
   membershipStatus: ..., 
+  previousConfirmedAmount: ...,
+  previousCircleContributedAmount: ...,
   nextConfirmedAmount: ..., 
   nextCircleContributedAmount: ..., 
   auditAction: ..., 
@@ -13791,7 +13800,7 @@ const reviewReceiptWithAuditVars: ReviewReceiptWithAuditVariables = {
 // Call the `reviewReceiptWithAuditRef()` function to get a reference to the mutation.
 const ref = reviewReceiptWithAuditRef(reviewReceiptWithAuditVars);
 // Variables can be defined inline as well.
-const ref = reviewReceiptWithAuditRef({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
+const ref = reviewReceiptWithAuditRef({ receiptId: ..., circleId: ..., uploaderId: ..., reviewerId: ..., receiptStatus: ..., rejectionReason: ..., reviewedAt: ..., membershipStatus: ..., previousConfirmedAmount: ..., previousCircleContributedAmount: ..., nextConfirmedAmount: ..., nextCircleContributedAmount: ..., auditAction: ..., materialChanges: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -13801,18 +13810,18 @@ const ref = reviewReceiptWithAuditRef(dataConnect, reviewReceiptWithAuditVars);
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await executeMutation(ref);
 
+console.log(data.circle_update);
 console.log(data.receipt_update);
 console.log(data.circleMembership_update);
-console.log(data.circle_update);
 console.log(data.circleAuditEntry_insert);
 console.log(data.activityLog_insert);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
+  console.log(data.circle_update);
   console.log(data.receipt_update);
   console.log(data.circleMembership_update);
-  console.log(data.circle_update);
   console.log(data.circleAuditEntry_insert);
   console.log(data.activityLog_insert);
 });
@@ -13858,6 +13867,7 @@ export interface ApproveInvitationMembershipVariables {
   userId: string;
   role: string;
   expectedAmount: number;
+  expectedMemberLimit: number;
   nextMemberCount: number;
   nextInvitationState: string;
   nextUseCount: number;
@@ -13892,6 +13902,7 @@ const approveInvitationMembershipVars: ApproveInvitationMembershipVariables = {
   userId: ..., 
   role: ..., 
   expectedAmount: ..., 
+  expectedMemberLimit: ...,
   nextMemberCount: ..., 
   nextInvitationState: ..., 
   nextUseCount: ..., 
@@ -13902,7 +13913,7 @@ const approveInvitationMembershipVars: ApproveInvitationMembershipVariables = {
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await approveInvitationMembership(approveInvitationMembershipVars);
 // Variables can be defined inline as well.
-const { data } = await approveInvitationMembership({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+const { data } = await approveInvitationMembership({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -13941,6 +13952,7 @@ const approveInvitationMembershipVars: ApproveInvitationMembershipVariables = {
   userId: ..., 
   role: ..., 
   expectedAmount: ..., 
+  expectedMemberLimit: ...,
   nextMemberCount: ..., 
   nextInvitationState: ..., 
   nextUseCount: ..., 
@@ -13950,7 +13962,7 @@ const approveInvitationMembershipVars: ApproveInvitationMembershipVariables = {
 // Call the `approveInvitationMembershipRef()` function to get a reference to the mutation.
 const ref = approveInvitationMembershipRef(approveInvitationMembershipVars);
 // Variables can be defined inline as well.
-const ref = approveInvitationMembershipRef({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
+const ref = approveInvitationMembershipRef({ invitationId: ..., circleId: ..., actorId: ..., userId: ..., role: ..., expectedAmount: ..., expectedMemberLimit: ..., nextMemberCount: ..., nextInvitationState: ..., nextUseCount: ..., respondedAt: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);

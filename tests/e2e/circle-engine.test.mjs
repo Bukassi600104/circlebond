@@ -1075,6 +1075,7 @@ test("Firebase persists secure invitations, approvals, revocation and multi-circ
     userId: memberId,
     role: "member",
     expectedAmount: 30000,
+    expectedMemberLimit: 10,
     nextMemberCount: 2,
     nextInvitationState: "accepted",
     nextUseCount: 1,
@@ -1100,6 +1101,7 @@ test("Firebase persists secure invitations, approvals, revocation and multi-circ
     userId: pendingId,
     role: "member",
     expectedAmount: 30000,
+    expectedMemberLimit: 10,
     nextMemberCount: 3,
     nextInvitationState: "accepted",
     nextUseCount: 1,
@@ -1130,6 +1132,7 @@ test("Firebase persists secure invitations, approvals, revocation and multi-circ
     userId: memberId,
     role: "member",
     expectedAmount: 30000,
+    expectedMemberLimit: 10,
     nextMemberCount: 2,
     nextInvitationState: "accepted",
     nextUseCount: 1,
@@ -1200,6 +1203,16 @@ test("Firebase receipt review accumulates partial payments, rejects, replaces, a
     role: "member",
     createdAt: new Date().toISOString(),
   });
+  await dataConnect.executeMutation("TransitionCircleWithAudit", {
+    circleId,
+    actorId: creatorId,
+    fromStatus: "draft",
+    toStatus: "published",
+    updatedAt: new Date().toISOString(),
+    completedAt: null,
+    archiveAt: null,
+    purgeAt: null,
+  });
   // Receipt submissions require a joined member, not an outstanding invitation.
   await dataConnect.upsert("circleMembership", {
     circleId,
@@ -1238,6 +1251,7 @@ test("Firebase receipt review accumulates partial payments, rejects, replaces, a
     fromAmount,
     decision,
     reason = null,
+    previousCircleContributedAmount = fromAmount,
   ) {
     const nextAmount =
       decision === "approve" ? fromAmount + amount : fromAmount;
@@ -1257,6 +1271,8 @@ test("Firebase receipt review accumulates partial payments, rejects, replaces, a
           : nextAmount >= 100000
             ? "paid"
             : "part_paid",
+      previousConfirmedAmount: fromAmount,
+      previousCircleContributedAmount,
       nextConfirmedAmount: nextAmount,
       nextCircleContributedAmount: nextAmount,
       auditAction:
@@ -1271,7 +1287,22 @@ test("Firebase receipt review accumulates partial payments, rejects, replaces, a
 
   const first = await submit(40000);
   await review(first, 40000, 0, "approve");
+  // A second reviewer reading current totals must still be unable to change the decision.
+  await assert.rejects(
+    review(first, 40000, 40000, "reject", "Already seen"),
+    /Receipt already reviewed or unavailable/,
+  );
   const second = await submit(30000);
+  // Simulate the old snapshots of two concurrent review requests. Every failed
+  // precondition rolls back the receipt, totals and audit together.
+  await assert.rejects(
+    review(second, 30000, 40000, "approve", null, 0),
+    /Circle balance or status changed/,
+  );
+  await assert.rejects(
+    review(second, 30000, 0, "approve", null, 40000),
+    /Member balance or membership changed/,
+  );
   await review(second, 30000, 40000, "approve");
   const rejected = await submit(40000, "overpayment_review");
   await review(rejected, 40000, 70000, "reject", "Amount exceeds balance.");

@@ -131,6 +131,8 @@ test("server-only receipt review retains correct totals and immutable financial 
     decision: "approve",
   });
   assert.equal(f.mutations[0].operation, "ReviewReceiptWithAudit");
+  assert.equal(f.mutations[0].variables.previousConfirmedAmount, 0);
+  assert.equal(f.mutations[0].variables.previousCircleContributedAmount, 700);
   assert.equal(f.mutations[0].variables.nextCircleContributedAmount, 1200);
   assert.equal(
     JSON.parse(f.mutations[0].variables.materialChanges).amount,

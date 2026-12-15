@@ -1,5 +1,11 @@
 # BondCircle changelog
 
+## Stage 1 | 15 December 2026
+
+- Brought the current production and full npm advisory counts to zero. See [Stage 1 evidence](docs/stages/1.md) for versions and checks.
+- Prevented stale invitation shares during capacity changes, duplicate or stale receipt decisions, and missed reminders for circles with the same deadline.
+- Kept automatic Vercel publication from main off while the replacement service is built. This PR does not deploy Firebase data changes.
+
 ## Stage 0 | 15 December 2026
 
 - Mapped the Nigeria launch, account flows, circle rules, privacy, marketplace waitlist and store requirements in [the plan](docs/PLAN.md).

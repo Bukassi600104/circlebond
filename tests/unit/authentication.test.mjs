@@ -320,10 +320,35 @@ test("email OTP inputs stay inside the mobile viewport without iOS focus zoom", 
   assert.doesNotMatch(smallScreenRules, /min-width:\s*2\.5rem/);
 });
 
-test("Firebase Admin stays on the Vercel-compatible dependency line", async () => {
-  const packageJson = JSON.parse(await source("package.json"));
-
-  assert.equal(packageJson.dependencies["firebase-admin"], "13.6.0");
+test("Firebase Admin stays pinned and loads the server entry points", async () => {
+  const manifest = JSON.parse(await source("package.json"));
+  const lock = JSON.parse(await source("package-lock.json"));
+  const version = manifest.dependencies["firebase-admin"];
+  assert.equal(version, "14.7.0");
+  assert.equal(lock.packages["node_modules/firebase-admin"].version, version);
+  const { initializeApp, deleteApp, SDK_VERSION } = await import(
+    "firebase-admin/app"
+  );
+  const { getAuth } = await import("firebase-admin/auth");
+  const { getDataConnect } = await import("firebase-admin/data-connect");
+  const { getStorage } = await import("firebase-admin/storage");
+  assert.equal(SDK_VERSION, version);
+  const app = initializeApp(
+    { projectId: "demo-bondcircle" },
+    "admin-import-test",
+  );
+  try {
+    assert.equal(typeof getAuth(app).verifyIdToken, "function");
+    assert.equal(typeof getStorage(app).bucket, "function");
+    const db = getDataConnect(
+      { serviceId: "demo", location: "europe-west2", connector: "demo" },
+      app,
+    );
+    assert.equal(typeof db.executeQuery, "function");
+    assert.equal(typeof db.executeMutation, "function");
+  } finally {
+    await deleteApp(app);
+  }
 });
 
 test("onboarding uses the supplied artwork and keeps its composition centered", async () => {
