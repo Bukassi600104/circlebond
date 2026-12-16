@@ -5,7 +5,7 @@
 ## Deployed services
 
 - The [staging health check](https://bondcircle-staging.bukassi.workers.dev/api/v1/health) performs a D1 query. The Worker uses `ENVIRONMENT=sandbox` and `MONNIFY_MODE=sandbox`. All routes except health and the signature-checked webhook require a staging access token in addition to any session checks. Never embed that token in a released client.
-- D1 `bondcircle-staging` has four recorded migrations. The initial integrity check returned 40 application and migration tables, zero users, zero circles and no foreign key violations. No Firebase records were copied.
+- D1 `bondcircle-staging` initially had four recorded migrations. The initial integrity check returned 40 application and migration tables, zero users, zero circles and no foreign key violations. No Firebase records were copied.
 - The Standard bucket `bondcircle-staging-uploads` has managed public access off and zero custom domains. One synthetic test object, `checks/stage2-one-mib.txt`, was written and retrieved through the authenticated Cloudflare CLI. Both copies measured 1,048,576 bytes. SHA-256 was `c959f703ec41ca3b7abd5f258c13aa8c459c1bb184234d4ff4c9592457a9c869`. Signed client upload and replacement protection are separately tested with Miniflare.
 - Tony approved R2 activation and monthly usage overages. Checkout displayed $0 due today. A new $1 email budget alert is active alongside the existing thresholds. [Cloudflare budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) do not stop spending. [Spending limits](https://developers.cloudflare.com/billing/manage/spend-management/) exclude R2 and D1. Keep app quotas and private access in place.
 - A Cron Trigger runs every 15 minutes. The reminder test uses synthetic time, a captured email and a captured push. Two circles with matching deadlines each get a single reminder on each configured date. A fully paid member gets none. For ₦100,000 due with ₦70,000 confirmed and another ₦70,000 awaiting review, the reminder requests ₦30,000.
@@ -31,6 +31,13 @@ Cache-Control: no-store, private
 
 Use the authorised Cloudflare account with the project CLI and Node 26. Run `npm ci`, `npm run check`, `npm test`, and `npm run build`. For staging only, run `node scripts/staging-db.mjs` to apply outstanding migrations and check integrity. Set `STAGING_ORIGIN` to the HTTPS origin above. Run `node scripts/staging-build.mjs` followed by `npx --no-install cf deploy --prebuilt --no-provision --dry-run`. Check every binding before removing the dry run flag. Verify secret names and repeat the health and access checks. The local staging token is protected by Windows under the account that created it.
 
+## Provider checks on 16 December
+
+- All four provider variables were initially plain text. The active deployment now uses secret bindings. A historical version may retain values. Follow the rotation steps before reusing these credentials elsewhere.
+- The deployed sign-in challenge returned HTTP 202 using delivered@resend.dev. This tests Resend acceptance only.
+- Two synthetic Support circles used ₦1,000 each in Monnify Sandbox. The first verification failed closed with HTTP 502 because the response used currency. The adapter now checks currency and currencyCode, requires NGN and rejects disagreements. Verifying the same payment twice returned HTTP 200 with one paid attempt and one publish transition. The second circle published automatically through the signed webhook. An unsigned callback returned HTTP 401. The temporary test handler was removed and returned HTTP 404. No live money moved.
+- Cloudflare Cron ran at 11:45:54 UTC. Resend accepted one simulated reminder for the remaining ₦50,000. Both test circles now have reminders off. No device was registered. The original push timestamp was incorrect. The dispatcher now records a skip when no device exists.
+
 ## Remaining checks
 
-Track [Tony's steps](../TONYS_STEPS.md). Provider delivery and settlement still need real sandbox evidence. Complete the route port, per-endpoint contract tests, authentication provider checks, reminder delivery and outstanding lifecycle jobs before closing this stage. Keep Stage 3 locked.
+Track [Tony's steps](../TONYS_STEPS.md). Complete the route port, per-endpoint contract tests, authentication provider checks, reminder delivery and outstanding lifecycle jobs before closing this stage. Keep Stage 3 locked.

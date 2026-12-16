@@ -21,11 +21,7 @@ export type Payment = {
   amount_naira: number;
 };
 
-export function matchesPayment(
-  data: Data,
-  payment: Payment,
-  currency: unknown,
-) {
+export function matchesPayment(data: Data, payment: Payment) {
   const amount = data.amountPaid;
   // Monnify sends amounts in naira, sometimes as decimal strings.
   const exact =
@@ -35,7 +31,11 @@ export function matchesPayment(
       Number(amount) === payment.amount_naira);
   return (
     exact &&
-    currency === "NGN" &&
+    // The sandbox query uses currency. Older responses use currencyCode.
+    // Require a currency and reject conflicting fields in either payload.
+    (data.currency === "NGN" || data.currencyCode === "NGN") &&
+    (data.currency === undefined || data.currency === "NGN") &&
+    (data.currencyCode === undefined || data.currencyCode === "NGN") &&
     data.paymentReference === payment.payment_reference &&
     data.transactionReference === payment.transaction_reference
   );

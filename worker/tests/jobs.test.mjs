@@ -41,9 +41,17 @@ test("Lagos cron sends only the unpaid amount, once per circle, and skips settle
     assert.equal(result.outcome, "ok");
     assert.equal(f.mail.length, time < start ? 0 : 2);
   }
-  assert.equal(f.push.length, 2);
+  const reminders = () =>
+    f.push.filter(([message]) => message.body.includes("left to pay"));
+  assert.equal(
+    f.push.filter(([message]) => message.body.includes("made a payment"))
+      .length,
+    3,
+  );
+  assert.equal(reminders().length, 2);
+  assert.equal(f.push.length, 5);
   assert.match(f.mail[0].text, /₦30,000/);
-  assert.match(f.push[0][0].body, /₦30,000/);
+  for (const [message] of reminders()) assert.match(message.body, /₦30,000/);
   assert.equal(
     (
       await f.db
@@ -55,6 +63,7 @@ test("Lagos cron sends only the unpaid amount, once per circle, and skips settle
     2,
   );
   await f.cron(start + 3 * 86400000);
-  assert.equal(f.push.length, 4);
+  assert.equal(reminders().length, 4);
+  assert.equal(f.push.length, 7);
   assert.equal(f.mail.length, 4);
 });

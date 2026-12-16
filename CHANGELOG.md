@@ -2,6 +2,7 @@
 
 ## Stage 2 | In progress, 16 December 2026
 
+- Verified sandbox publication, webhook, Resend and scheduled email. Added draft saves, invitations, collector review, confirmed balances and separate tracking for skipped push notices.
 - Added a sandbox Worker, D1 migrations, private R2 uploads, sign-in, circle reads and Monnify sandbox checkout. See the [staging checkpoint](docs/stages/2-staging.md) for live checks and limitations.
 - Scheduled reminder calculations for Lagos dates. Unconfirmed receipts never reduce a reminder. Added a staging access check, separate session checks and a $1 Cloudflare alert.
 

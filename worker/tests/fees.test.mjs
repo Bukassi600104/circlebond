@@ -246,6 +246,11 @@ test("safe checkout URL, exact verification by both references, status, NGN and 
   const paid = payment.result;
   for (const wrong of [
     { currencyCode: "USD" },
+    { currencyCode: undefined },
+    { currencyCode: undefined, currency: "USD" },
+    { currency: "USD", currencyCode: "NGN" },
+    { currency: "NGN", currencyCode: "USD" },
+    { currency: null, currencyCode: "NGN" },
     { amountPaid: 1499 },
     { amountPaid: 1501 },
     { amountPaid: "1500.001" },
@@ -342,4 +347,20 @@ test("production cannot accept a sandbox webhook", async (t) => {
   t.after(() => f.close());
   const response = await f.request(webhook, { method: "POST", body: {} });
   assert.equal(response.status, 503);
+});
+
+test("Monnify sandbox query with currency and decimal naira grants exactly once", async (t) => {
+  const f = await setup(t);
+  const id = await f.draft(f.user, { type: "SUPPORT" });
+  const { paymentReference } = await f.json(id, "activation");
+  const { result } = f.payments.get(paymentReference);
+  delete result.currencyCode;
+  result.currency = "NGN";
+  result.amountPaid = "1000.00";
+  assert.equal((await f.json(id, "activation/verify")).status, "active");
+  assert.equal((await f.notify(paymentReference)).status, 200);
+  const current = await f.circle(id);
+  assert.equal(current.status, "ACTIVE");
+  assert.equal(current.fee_naira, 1000);
+  assert.equal(current.version, 2);
 });

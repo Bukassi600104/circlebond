@@ -3,6 +3,8 @@ import { cleanUploads } from "./uploads";
 import { all, one, sql, type Bindings } from "./shared";
 const day = 86400000;
 type Delivery = {
+  kind: string;
+  body: string;
   notification_id: string;
   channel: "email" | "push";
   attempts: number;
@@ -27,7 +29,7 @@ async function push(env: Bindings, row: Delivery, text: string) {
     "SELECT token FROM devices WHERE user_id=? AND provider='expo' ORDER BY updated_at DESC LIMIT 100",
     row.user_id,
   );
-  if (!devices.length) return;
+  if (!devices.length) return false;
   const mock = env.ENVIRONMENT === "local" ? env.PUSH_TEST : undefined;
   if (!mock && !env.EXPO_ACCESS_TOKEN) throw Error("Push unavailable");
   const req = new Request("https://exp.host/--/api/v2/push/send", {
@@ -53,6 +55,7 @@ async function push(env: Bindings, row: Delivery, text: string) {
     tickets.data.some((t) => t.status !== "ok")
   )
     throw Error("Push not accepted");
+  return true;
 }
 export async function runScheduled(env: Bindings, now: number) {
   const db = env.DB;
@@ -72,20 +75,43 @@ export async function runScheduled(env: Bindings, now: number) {
       start,
     ).run();
   }
+  await deliverNotices(env, now);
+  await db.batch(
+    [
+      "request_limits",
+      "otp_challenges",
+      "auth_exchanges",
+      "google_nonces",
+      "auth_budgets",
+    ].map((table) =>
+      sql(db, "DELETE FROM " + table + " WHERE expires_at<=?", now),
+    ),
+  );
+  await cleanUploads(env, now);
+}
+
+export async function deliverNotices(
+  env: Bindings,
+  now: number,
+  circleId: string | null = null,
+) {
+  const db = env.DB;
+  const start = Math.floor((now + 3600000) / day) * day - 3600000;
   // Claim each channel before sending. Recheck the balance and deadline on retries.
   const pending = await all<Delivery>(
     db,
-    `SELECT o.notification_id,o.channel,o.attempts,n.user_id,n.circle_id,u.email,c.deadline,
+    `SELECT o.notification_id,o.channel,o.attempts,n.user_id,n.circle_id,u.email,c.deadline,n.kind,n.body,
  CASE WHEN ${eligible} AND n.event_key='reminder:'||c.id||':'||c.deadline||':'||?2 THEN ${outstanding} ELSE 0 END AS remaining
  FROM outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
  JOIN circles c ON c.id=n.circle_id LEFT JOIN memberships m ON m.circle_id=c.id AND m.user_id=u.id
- WHERE o.sent_at IS NULL AND o.next_at<=?1 AND o.attempts<5 AND n.kind='reminder' ORDER BY o.next_at,o.notification_id LIMIT 6`,
+ WHERE o.sent_at IS NULL AND o.skipped_at IS NULL AND o.next_at<=?1 AND o.attempts<5 AND u.status='active' AND (?3 IS NULL OR n.circle_id=?3) AND n.kind IN ('reminder','receipt_uploaded','receipt_reviewed','target_reached','announcement','manual_reminder') ORDER BY o.next_at,o.notification_id LIMIT 6`,
     now,
     start,
+    circleId,
   );
   for (const row of pending) {
     const ids = [row.notification_id, row.channel];
-    if (row.remaining <= 0) {
+    if (row.kind === "reminder" && row.remaining <= 0) {
       await sql(
         db,
         "DELETE FROM outbox WHERE notification_id=? AND channel=? AND sent_at IS NULL",
@@ -102,7 +128,7 @@ export async function runScheduled(env: Bindings, now: number) {
       now,
     );
     if (!claim) continue;
-    const text = reminder(row.remaining);
+    const text = row.kind === "reminder" ? reminder(row.remaining) : row.body;
     try {
       if (row.channel === "email")
         await sendEmail(
@@ -112,9 +138,17 @@ export async function runScheduled(env: Bindings, now: number) {
           text,
           row.notification_id,
         );
-      else await push(env, row, text);
+      else if (!(await push(env, row, text))) {
+        await sql(
+          db,
+          "UPDATE outbox SET skipped_at=? WHERE notification_id=? AND channel=? AND sent_at IS NULL",
+          now,
+          ...ids,
+        ).run();
+        continue;
+      }
     } catch {
-      console.warn("Reminder delivery pending", row.channel);
+      console.warn("Notification delivery pending", row.channel);
       continue;
     }
     await sql(
@@ -124,16 +158,4 @@ export async function runScheduled(env: Bindings, now: number) {
       ...ids,
     ).run();
   }
-  await db.batch(
-    [
-      "request_limits",
-      "otp_challenges",
-      "auth_exchanges",
-      "google_nonces",
-      "auth_budgets",
-    ].map((table) =>
-      sql(db, "DELETE FROM " + table + " WHERE expires_at<=?", now),
-    ),
-  );
-  await cleanUploads(env, now);
 }

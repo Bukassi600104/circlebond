@@ -1,3 +1,6 @@
+import { registerLedger } from "./ledger";
+import { registerInvites } from "./invites";
+import { registerDrafts } from "./drafts";
 import { registerCircles } from "./circles";
 import { registerFees } from "./fees";
 import { Hono } from "hono";
@@ -87,6 +90,9 @@ api.use("*", async (c, next) => {
 });
 registerAuth(api);
 registerCircles(api);
+registerDrafts(api);
+registerInvites(api);
+registerLedger(api);
 registerFees(api);
 registerUploads(api);
 root.route("/api/v1", api);

@@ -376,7 +376,7 @@ async function verify(
     return "failed";
   }
   if (result.paymentStatus !== "PAID") return "pending";
-  if (!matchesPayment(result, attempt, result.currencyCode)) {
+  if (!matchesPayment(result, attempt)) {
     fail(
       502,
       "PAYMENT_MISMATCH",
@@ -430,10 +430,7 @@ async function webhook(c: Ctx) {
     api.mode,
   );
   if (!attempt) return c.json({ received: true });
-  if (
-    event.paymentStatus !== "PAID" ||
-    !matchesPayment(event, attempt, event.currency)
-  ) {
+  if (event.paymentStatus !== "PAID" || !matchesPayment(event, attempt)) {
     fail(400, "PAYMENT_MISMATCH", "The payment details do not match.");
   }
   const status = await verify(db, api, attempt);
