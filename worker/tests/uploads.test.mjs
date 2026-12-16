@@ -241,3 +241,58 @@ test("Scheduled cleanup removes abandoned uploads and retries tombstones, keepin
   assert.equal(await f.bucket.head("private/" + abandoned), null);
   await verifyImage(f, user, "/users/" + user.id + "/profile-image");
 });
+
+test("Guest giving has a private upload proof and only the collector sees an anonymous donor name", async (t) => {
+  const f = await setup(t),
+    a = await f.creator(),
+    b = await f.creator(),
+    id = await f.draft(a, { type: "SUPPORT", status: "ACTIVE" });
+  await f.db
+    .prepare(
+      "INSERT INTO memberships(circle_id,user_id,joined_at) VALUES(?,?,?)",
+    )
+    .bind(id, b.id, Date.now())
+    .run();
+  const base = "/circles/" + id,
+    req = (path, user, body) =>
+      f.request(base + path, { token: user.token, body });
+  const { token } = await (
+      await req("/donation-link", a, { enabled: true })
+    ).json(),
+    url = "/donations/" + token;
+  assert.equal((await f.request(url)).status, 200);
+  const { uploadId, proof } = await (
+    await f.request(url + "/uploads", { body: spec() })
+  ).json();
+  assert.ok(proof);
+  await put(f, uploadId);
+  const data = {
+    uploadId,
+    amount: 200,
+    name: "Guest donor",
+    email: "guest@example.test",
+    phone: "+14155552671",
+    anonymous: true,
+  };
+  const donate = (proof) => f.request(url, { body: { ...data, proof } });
+  assert.equal((await donate("incorrect")).status, 404);
+  assert.equal((await donate(proof)).status, 201);
+  assert.equal((await donate(proof)).status, 404);
+  const { receipts } = await (await req("/receipts", a)).json();
+  assert.equal(receipts[0].donorName, data.name);
+  const route = "/receipts/" + receipts[0].id;
+  assert.equal((await req(route + "/image", a)).status, 200);
+  assert.equal(
+    (await req(route + "/review", a, { decision: "confirm" })).status,
+    200,
+  );
+  const anon = await (await req("/balance", b)).json();
+  assert.equal(anon.donations[0].name, "Anonymous");
+  assert.ok(!JSON.stringify(anon).includes(data.name));
+  assert.equal(
+    (await (await req("/balance", a)).json()).donations[0].name,
+    data.name,
+  );
+  await req("/donation-link", a, { enabled: false });
+  assert.equal((await f.request(url)).status, 404);
+});

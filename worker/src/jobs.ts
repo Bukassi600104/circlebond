@@ -1,3 +1,4 @@
+import { lifetimeJobs } from "./lifetime";
 import { sendEmail } from "./auth";
 import { cleanUploads } from "./uploads";
 import { all, one, sql, type Bindings } from "./shared";
@@ -60,6 +61,7 @@ async function push(env: Bindings, row: Delivery, text: string) {
 export async function runScheduled(env: Bindings, now: number) {
   const db = env.DB;
   const start = Math.floor((now + 3600000) / day) * day - 3600000;
+  await lifetimeJobs(env, now);
   // Start at 08:00 in Lagos. Subsequent ticks catch missed runs, including retries.
   if (now >= start + 8 * 3600000) {
     await sql(
@@ -104,7 +106,7 @@ export async function deliverNotices(
  CASE WHEN ${eligible} AND (n.kind='manual_reminder' OR n.event_key='reminder:'||c.id||':'||c.deadline||':'||?2) THEN ${outstanding} ELSE 0 END AS remaining
  FROM outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
  JOIN circles c ON c.id=n.circle_id LEFT JOIN memberships m ON m.circle_id=c.id AND m.user_id=u.id
- WHERE o.sent_at IS NULL AND o.skipped_at IS NULL AND o.next_at<=?1 AND o.attempts<5 AND u.status='active' AND (?3 IS NULL OR n.circle_id=?3) AND n.kind IN ('reminder','receipt_uploaded','receipt_reviewed','target_reached','announcement','manual_reminder') ORDER BY o.next_at,o.notification_id LIMIT 6`,
+ WHERE o.sent_at IS NULL AND o.skipped_at IS NULL AND o.next_at<=?1 AND o.attempts<5 AND u.status='active' AND (?3 IS NULL OR n.circle_id=?3) AND m.status='joined' AND n.kind IN ('reminder','receipt_uploaded','receipt_reviewed','target_reached','announcement','manual_reminder','deadline','retention','deletion') ORDER BY o.next_at,o.notification_id LIMIT 6`,
     now,
     start,
     circleId,
@@ -139,7 +141,9 @@ export async function deliverNotices(
         await sendEmail(
           env,
           row.email,
-          "Your BondCircle reminder",
+          row.kind === "retention"
+            ? "Download your BondCircle records"
+            : "Your BondCircle reminder",
           text,
           row.notification_id,
         );

@@ -1,6 +1,7 @@
 import { AwsV4Signer } from "aws4fetch";
 import type { Api, Bindings, Ctx } from "./shared";
 import {
+  hash,
   actor,
   all,
   body,
@@ -75,8 +76,27 @@ async function signedPut(env: Bindings, id: string, bytes: number) {
 }
 
 async function issue(c: Ctx) {
-  const userId = actor(c);
-  const data = await body(c);
+  return reserve(c, actor(c), await body(c), null);
+}
+export async function issueDonation(
+  c: Ctx,
+  circleId: string,
+  owner: string,
+  digest: string,
+) {
+  return reserve(
+    c,
+    owner,
+    { ...(await body(c)), circleId, purpose: "receipt" },
+    digest,
+  );
+}
+async function reserve(
+  c: Ctx,
+  userId: string,
+  data: Record<string, unknown>,
+  digest: string | null,
+) {
   const purpose = field(data.purpose) as Purpose;
   const circleId = data.circleId == null ? null : field(data.circleId);
   const bytes = data.bytes;
@@ -97,7 +117,8 @@ async function issue(c: Ctx) {
     invalid("Please prepare this photo again.");
 
   const now = Date.now();
-  await canUpload(c.env.DB, userId, purpose, circleId, now);
+  if (!digest) await canUpload(c.env.DB, userId, purpose, circleId, now);
+  const proof = uid() + uid();
   const id = uid();
   const url = await signedPut(c.env, id, bytes);
   const expiresAt = now + TTL * 1000;
@@ -105,8 +126,8 @@ async function issue(c: Ctx) {
   const row = await one(
     c.env.DB,
     `
-    INSERT INTO uploads(id,user_id,circle_id,purpose,bytes,sha256,created_at,expires_at)
-    SELECT ?,?,?,?,?,?,?,?
+    INSERT INTO uploads(id,user_id,circle_id,purpose,bytes,sha256,created_at,expires_at,donation_digest)
+    SELECT ?,?,?,?,?,?,?,?,?
     WHERE (SELECT count(*) FROM uploads WHERE user_id=? AND created_at>=?) < 10
       AND (SELECT coalesce(sum(bytes),0) FROM uploads WHERE user_id=? AND created_at>=?) + ? <= ?
       AND (SELECT coalesce(sum(bytes),0) FROM uploads WHERE created_at>=?) + ? <= ?
@@ -119,6 +140,7 @@ async function issue(c: Ctx) {
     sha256,
     now,
     expiresAt,
+    digest ? await hash(digest + proof) : null,
     userId,
     now - 60_000,
     userId,
@@ -137,7 +159,14 @@ async function issue(c: Ctx) {
     );
   c.header("Cache-Control", "private, no-store");
   return c.json(
-    { uploadId: id, url, method: "PUT", headers: clientHeaders, expiresAt },
+    {
+      ...(digest ? { proof } : {}),
+      uploadId: id,
+      url,
+      method: "PUT",
+      headers: clientHeaders,
+      expiresAt,
+    },
     201,
   );
 }
@@ -255,7 +284,7 @@ async function complete(c: Ctx) {
   const id = field(c.req.param("id"));
   const row = await one<Upload>(
     db,
-    "SELECT * FROM uploads WHERE id=? AND user_id=?",
+    "SELECT * FROM uploads WHERE id=? AND user_id=? AND donation_digest IS NULL",
     id,
     userId,
   );
@@ -406,9 +435,10 @@ async function receiptImage(c: Ctx) {
       c.env.DB,
       `
     SELECT a.id FROM receipts r JOIN uploads a ON a.id=r.upload_id
-      AND a.circle_id=r.circle_id AND a.user_id=r.user_id
+      AND a.circle_id=r.circle_id AND (a.user_id=r.user_id OR (r.donor_id IS NOT NULL AND a.donation_digest IS NOT NULL AND a.user_id=(SELECT creator_id FROM circles WHERE id=r.circle_id) AND ?=(SELECT collector_id FROM circles WHERE id=r.circle_id)))
     WHERE r.circle_id=? AND r.id=? AND a.status='ready' AND a.purpose='receipt'
       AND (r.user_id=? OR ?=1)`,
+      viewer,
       circleId,
       receipt,
       viewer,
@@ -543,4 +573,32 @@ export async function cleanUploads(env: Bindings, now: number) {
     unreferenced: removed.meta.changes,
     deleted: queued.length,
   };
+}
+
+export async function checkDonation(
+  c: Ctx,
+  id: string,
+  circle: string,
+  proof: string,
+) {
+  const db = c.env.DB;
+  const row = await one<Upload>(
+    db,
+    "SELECT * FROM uploads WHERE id=? AND circle_id=? AND donation_digest=? AND purpose='receipt' AND expires_at>? AND NOT EXISTS(SELECT 1 FROM receipts WHERE upload_id=uploads.id)",
+    id,
+    circle,
+    proof,
+    Date.now(),
+  );
+  if (!row) missing();
+  if (row.status === "pending") {
+    await validateAndCopy(c.env, row);
+    await sql(
+      db,
+      "UPDATE uploads SET status='ready' WHERE id=? AND donation_digest=? AND expires_at>?",
+      id,
+      proof,
+      Date.now(),
+    ).run();
+  }
 }

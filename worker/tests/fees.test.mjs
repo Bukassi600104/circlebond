@@ -364,3 +364,36 @@ test("Monnify sandbox query with currency and decimal naira grants exactly once"
   assert.equal(current.fee_naira, 1000);
   assert.equal(current.version, 2);
 });
+
+test("A typical ceremony can pay the difference only after 25 orders and only once", async (t) => {
+  const f = await setup(t);
+  const id = await f.draft(f.user, {
+    type: "ASO_EBI",
+    status: "ACTIVE",
+    member_limit: 25,
+    fee_tier: "typical",
+    fee_naira: 10000,
+    published_at: Date.now() - day,
+  });
+  await f.db
+    .prepare(
+      "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<24) INSERT INTO orders(id,circle_id,price) SELECT 'order'||i,?,5000 FROM n",
+    )
+    .bind(id)
+    .run();
+  assert.equal((await f.post(id, "upgrade")).status, 409);
+  await f.db
+    .prepare("INSERT INTO orders(id,circle_id,price) VALUES('order25',?,5000)")
+    .bind(id)
+    .run();
+  const bill = await f.json(id, "upgrade");
+  assert.equal(bill.totalNaira, 15000);
+  assert.equal((await f.circle(id)).fee_tier, "typical");
+  assert.equal((await f.notify(bill.paymentReference)).status, 200);
+  const paid = await f.circle(id);
+  assert.equal(paid.fee_tier, "large");
+  assert.equal(paid.fee_naira, 25000);
+  assert.equal((await f.notify(bill.paymentReference)).status, 200);
+  assert.deepEqual(await f.circle(id), paid);
+  assert.equal((await f.post(id, "upgrade")).status, 409);
+});

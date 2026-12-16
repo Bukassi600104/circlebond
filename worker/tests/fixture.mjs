@@ -15,7 +15,7 @@ export async function fixture(options = {}) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: true,
-      script: (script ??= await bundle()),
+      script: options.script ?? (script ??= await bundle()),
       compatibilityDate: "2026-10-01",
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: ["DB"],

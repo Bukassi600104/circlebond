@@ -23,3 +23,9 @@
 ### Stage 2 Google staging check
 
 - Configured encrypted Google credentials and tested registration and repeat sign-in with a synthetic identity. Real account verification is pending.
+
+### Stage 2 API and jobs
+
+- Added circle announcements and moderation, private exports, administrative actions, Support pledges and donations, ceremony orders and dispatch lists.
+- Added deadline notices, deletion votes and scheduled retention. Added the complete route inventory check and a payment replay test for the ceremony upgrade.
+- Verified that Google disabled the older staging secret and kept the replacement enabled after Tony approved the change.

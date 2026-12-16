@@ -108,6 +108,13 @@ async function balance(c: Ctx) {
   });
   return c.json({
     members,
+    donations: await all(
+      db,
+      "SELECT CASE WHEN d.anonymous=1 AND ?1=0 THEN 'Anonymous' ELSE d.name END name,CASE WHEN ?2=1 THEN r.amount ELSE NULL END amount FROM donors d JOIN receipts r ON r.donor_id=d.id WHERE d.circle_id=?3 AND r.status='confirmed'",
+      Number(circle.collector_id === user),
+      Number(flags.individualAmount),
+      circle.id,
+    ),
     targetAmount: flags.target ? circle.target : null,
     currentAmount: flags.confirmedTotal ? paid : null,
     remaining:
@@ -166,7 +173,7 @@ export function registerLedger(app: Api) {
       `INSERT INTO receipts(id,circle_id,user_id,upload_id,amount,created_at)
  SELECT ?1,c.id,m.user_id,a.id,?2,?3 FROM circles c
  JOIN memberships m ON m.circle_id=c.id AND m.status='joined' AND m.user_id=?4
- JOIN uploads a ON a.id=?5 AND a.circle_id=c.id AND a.user_id=m.user_id AND a.status='ready' AND a.purpose='receipt'
+ JOIN uploads a ON a.id=?5 AND a.circle_id=c.id AND a.user_id=m.user_id AND a.donation_digest IS NULL AND a.status='ready' AND a.purpose='receipt'
  WHERE c.id=?6 AND c.status='ACTIVE' AND c.deadline>?3 AND c.deletion_at IS NULL
  ON CONFLICT(upload_id) DO NOTHING`,
       id,
@@ -189,7 +196,8 @@ export function registerLedger(app: Api) {
     return c.json({
       receipts: await all(
         c.env.DB,
-        `SELECT id,user_id userId,amount,status,reason rejectionReason,created_at createdAt,reviewed_at reviewedAt FROM receipts WHERE circle_id=? AND (user_id=? OR ?=1) ORDER BY created_at DESC,id`,
+        `SELECT id,user_id userId, (SELECT CASE WHEN anonymous=1 AND ?=0 THEN 'Anonymous' ELSE name END FROM donors WHERE id=receipts.donor_id) donorName,amount,status,reason rejectionReason,created_at createdAt,reviewed_at reviewedAt FROM receipts WHERE circle_id=? AND (user_id=? OR ?=1) ORDER BY created_at DESC,id`,
+        Number(circle.collector_id === user),
         circle.id,
         user,
         Number([circle.collector_id, circle.creator_id].includes(user)),

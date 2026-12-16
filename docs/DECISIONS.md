@@ -59,3 +59,11 @@ The API stays under the existing /api/v1 prefix. Use trusted location plus a dec
 ### Google staging sign-in
 
 worker/src/auth.ts uses the [Better Auth ID token flow](https://www.better-auth.com/docs/authentication/google) with a single use nonce. The separate web client follows [Google origin configuration](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). worker/tests/auth.test.mjs verifies locally signed identities with an isolated certificate endpoint.
+
+### Stage 2 API coverage
+
+- worker/src/discussion.ts and 0009_discussion.sql implement circle announcements, threaded comments and moderation. worker/src/accounts.ts restricts user exports, privacy requests and audited owner actions.
+- worker/src/lifetime.ts and 0010_lifetime.sql run the deadline and retention rules through the scheduled Worker. Six calendar months use Lagos time with the last valid day of the month. Warning time is exactly 30 days before clearance. The deletion job checks objections before removing a circle.
+- worker/src/orders.ts and 0011_orders.sql apply yard prices and order limits inside the database transaction. The fee adapter accepts the upgrade only after 25 orders.
+- worker/src/giving.ts, worker/src/uploads.ts, worker/src/ledger.ts and 0012_giving.sql protect nonmember receipts with a separate upload proof. Anonymous donor names are restricted to collectors.
+- worker/tests/routes.test.mjs inventories the routes in a test-only build. Legacy scheduled URLs are retired. The provider callback now uses Monnify. The normal Worker bundle has no test inventory endpoint.

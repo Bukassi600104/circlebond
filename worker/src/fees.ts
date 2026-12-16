@@ -173,7 +173,7 @@ async function creatorCircle(c: Ctx): Promise<Circle> {
     `SELECT c.id,c.type,c.status,c.creator_id,c.member_limit,
       c.member_count,c.deadline,c.version,c.fee_tier,c.fee_naira,u.email,u.display_name,
       (SELECT count(*) FROM orders WHERE circle_id=c.id AND status<>'cancelled') AS orders
-    FROM circles c JOIN users u ON u.id=c.creator_id WHERE c.id=?`,
+    FROM circles c JOIN users u ON u.id=c.creator_id WHERE c.id=? AND c.deletion_at IS NULL`,
     c.req.param("id"),
   );
   if (!circle) fail(404, "NOT_FOUND", "We could not find this circle.");
