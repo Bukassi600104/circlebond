@@ -19,3 +19,7 @@
 - Added the [decision register](docs/DECISIONS.md), [Tony's steps](docs/TONYS_STEPS.md), [provider checks](docs/PROVIDER_CHECKS.md) and a names-only environment template.
 - Added `node scripts/check-plan.mjs` to compare the checklist, route inventory and current OpenAPI operations. See [Stage 0 evidence](docs/stages/0.md). No runtime or production changes.
 - Updated the development dependencies blocking the Stage 0 audit. Two critical and two high findings cleared. The current full-tree audit still reports 38 moderate findings.
+
+### Stage 2 Google staging check
+
+- Configured encrypted Google credentials and tested registration and repeat sign-in with a synthetic identity. Real account verification is pending.

@@ -45,3 +45,9 @@ Track [Tony's steps](../TONYS_STEPS.md). Complete the route port, per-endpoint c
 ## D1 and access verification
 
 Version 402513d4-0a87-4490-a6f9-3a40401f827c applied the draft, invite and ledger changes. D1 reported seven migrations, 40 tables, two synthetic users, two synthetic circles and no foreign key violations. Health returned 200. Pricing returned 403 without staging access and 200 with it. The account endpoint returned 401 without a session. The test reminder now has one email sent at 11:45:54 UTC and one push skipped at that same time with no sent timestamp.
+
+## Google identity checkpoint
+
+Both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET showed Value encrypted on bondcircle-staging. The staging Worker returned HTTP 200 for POST /api/v1/auth/google/nonce and HTTP 401 for both an invalid token and its replay. These checks do not verify a real Google session.
+
+Local Miniflare ran two focused Google tests with zero failures. The positive test generates an ephemeral signing key and supplies a simulated Google certificate response to Better Auth. It verifies consent, issuer, expiry, audience, nonce, registration, session exchange and repeat login to one D1 account. No provider bypass was added to the Worker.

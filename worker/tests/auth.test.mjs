@@ -305,3 +305,88 @@ test("An unavailable internal mailbox never returns a usable sign in challenge",
     null,
   );
 });
+
+test("Google signed identity needs consent, matches audience and nonce and returns to the same account", async (t) => {
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const kid = crypto.randomUUID(),
+    client = crypto.randomUUID();
+  const f = await setup(t, {
+    bindings: {
+      GOOGLE_CLIENT_ID: client,
+      GOOGLE_CLIENT_SECRET: crypto.randomUUID(),
+    },
+    outboundService: async (req) => {
+      if (req.url !== "https://www.googleapis.com/oauth2/v3/certs")
+        return new Response(null, { status: 502 });
+      return Response.json({
+        keys: [
+          {
+            ...publicKey.export({ format: "jwk" }),
+            kid,
+            alg: "RS256",
+            use: "sig",
+          },
+        ],
+      });
+    },
+  });
+  const encode = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: "https://accounts.google.com",
+    aud: client,
+    sub: "123456789012345678901",
+    email: "google-test@example.test",
+    email_verified: true,
+    name: "Kemi",
+    iat: now,
+    exp: now + 300,
+  };
+  async function attempt(input, overrides = {}) {
+    const { nonce } = await (
+      await f.request("/auth/google/nonce", { method: "POST" })
+    ).json();
+    const data =
+      encode({ alg: "RS256", kid, typ: "JWT" }) +
+      "." +
+      encode({ ...claims, nonce, ...overrides });
+    const idToken =
+      data +
+      "." +
+      sign("RSA-SHA256", Buffer.from(data), privateKey).toString("base64url");
+    return f.request("/auth/google", { body: { ...input, nonce, idToken } });
+  }
+  assert.equal(
+    (await attempt({ ...register, privacyAccepted: false })).status,
+    400,
+  );
+  for (const bad of [
+    { aud: "another-app" },
+    { nonce: "wrong" },
+    { exp: now - 600 },
+    { iss: "https://other.example.test" },
+  ])
+    assert.equal((await attempt(register, bad)).status, 401);
+  assert.equal(await f.db.prepare("SELECT id FROM users").first(), null);
+  let userId;
+  for (const input of [register, { purpose: "login" }]) {
+    const res = await attempt(input);
+    assert.equal(res.status, 200);
+    const { customToken, uid } = await res.json();
+    assert.ok(uid);
+    userId ??= uid;
+    assert.equal(uid, userId);
+    const session = await f.request(sessionPath, { body: { customToken } });
+    assert.equal(session.status, 200);
+    const { token } = await session.json();
+    const me = await f.request("/me", { token });
+    assert.equal((await me.json()).user.id, userId);
+  }
+  assert.equal(
+    (await f.db.prepare("SELECT count(*) n FROM users").first()).n,
+    1,
+  );
+});

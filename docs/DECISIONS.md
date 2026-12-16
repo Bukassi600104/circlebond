@@ -55,3 +55,7 @@ The API stays under the existing /api/v1 prefix. Use trusted location plus a dec
 - worker/src/drafts.ts, invites.ts and ledger.ts use migrations 0005 to 0007 for draft versions, invitation capacity and confirmed instalments. jobs.ts distinguishes skipped push from provider acceptance.
 
 - worker/src/notices.ts and 0008_inbox.sql keep read and dismiss actions private to the recipient. Only creators can change reminder timing or slow mode. Manual reminders use confirmed payments, honour mute and deduplicate by recipient, circle and Lagos date.
+
+### Google staging sign-in
+
+worker/src/auth.ts uses the [Better Auth ID token flow](https://www.better-auth.com/docs/authentication/google) with a single use nonce. The separate web client follows [Google origin configuration](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). worker/tests/auth.test.mjs verifies locally signed identities with an isolated certificate endpoint.
