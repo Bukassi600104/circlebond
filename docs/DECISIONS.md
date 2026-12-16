@@ -50,5 +50,8 @@ Accepted 15 December 2026. The [numbered checklist](PLAN.md#requirements-checkli
 The API stays under the existing /api/v1 prefix. Use trusted location plus a declaration for the Nigeria check, without making a Nigerian phone number mandatory. Use exact 30 day contribution blocks and calendar months for retention. Treat the 25th order as valid and require the upgrade for the next one. A separate creator sees a redacted anonymous donor receipt. Keep receipt originals private if redaction is unreliable. The platform policy checks in the plan remain open for release.
 
 ### Stage 2 provider verification and ledger
+
 - worker/src/monnify.ts and fees.ts validate either currency field and reject conflicting currencies. See docs/stages/2-staging.md for the sandbox evidence.
 - worker/src/drafts.ts, invites.ts and ledger.ts use migrations 0005 to 0007 for draft versions, invitation capacity and confirmed instalments. jobs.ts distinguishes skipped push from provider acceptance.
+
+- worker/src/notices.ts and 0008_inbox.sql keep read and dismiss actions private to the recipient. Only creators can change reminder timing or slow mode. Manual reminders use confirmed payments, honour mute and deduplicate by recipient, circle and Lagos date.

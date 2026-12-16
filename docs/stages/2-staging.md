@@ -41,3 +41,7 @@ Use the authorised Cloudflare account with the project CLI and Node 26. Run `npm
 ## Remaining checks
 
 Track [Tony's steps](../TONYS_STEPS.md). Complete the route port, per-endpoint contract tests, authentication provider checks, reminder delivery and outstanding lifecycle jobs before closing this stage. Keep Stage 3 locked.
+
+## D1 and access verification
+
+Version 402513d4-0a87-4490-a6f9-3a40401f827c applied the draft, invite and ledger changes. D1 reported seven migrations, 40 tables, two synthetic users, two synthetic circles and no foreign key violations. Health returned 200. Pricing returned 403 without staging access and 200 with it. The account endpoint returned 401 without a session. The test reminder now has one email sent at 11:45:54 UTC and one push skipped at that same time with no sent timestamp.

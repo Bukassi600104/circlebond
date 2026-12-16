@@ -101,7 +101,7 @@ export async function deliverNotices(
   const pending = await all<Delivery>(
     db,
     `SELECT o.notification_id,o.channel,o.attempts,n.user_id,n.circle_id,u.email,c.deadline,n.kind,n.body,
- CASE WHEN ${eligible} AND n.event_key='reminder:'||c.id||':'||c.deadline||':'||?2 THEN ${outstanding} ELSE 0 END AS remaining
+ CASE WHEN ${eligible} AND (n.kind='manual_reminder' OR n.event_key='reminder:'||c.id||':'||c.deadline||':'||?2) THEN ${outstanding} ELSE 0 END AS remaining
  FROM outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
  JOIN circles c ON c.id=n.circle_id LEFT JOIN memberships m ON m.circle_id=c.id AND m.user_id=u.id
  WHERE o.sent_at IS NULL AND o.skipped_at IS NULL AND o.next_at<=?1 AND o.attempts<5 AND u.status='active' AND (?3 IS NULL OR n.circle_id=?3) AND n.kind IN ('reminder','receipt_uploaded','receipt_reviewed','target_reached','announcement','manual_reminder') ORDER BY o.next_at,o.notification_id LIMIT 6`,
@@ -111,7 +111,10 @@ export async function deliverNotices(
   );
   for (const row of pending) {
     const ids = [row.notification_id, row.channel];
-    if (row.kind === "reminder" && row.remaining <= 0) {
+    if (
+      ["reminder", "manual_reminder"].includes(row.kind) &&
+      row.remaining <= 0
+    ) {
       await sql(
         db,
         "DELETE FROM outbox WHERE notification_id=? AND channel=? AND sent_at IS NULL",
@@ -128,7 +131,9 @@ export async function deliverNotices(
       now,
     );
     if (!claim) continue;
-    const text = row.kind === "reminder" ? reminder(row.remaining) : row.body;
+    const text = ["reminder", "manual_reminder"].includes(row.kind)
+      ? reminder(row.remaining)
+      : row.body;
     try {
       if (row.channel === "email")
         await sendEmail(
@@ -158,4 +163,27 @@ export async function deliverNotices(
       ...ids,
     ).run();
   }
+}
+
+export function queueManual(
+  db: D1Database,
+  circle: string,
+  ids: string[],
+  now: number,
+) {
+  const start = Math.floor((now + 3600000) / day) * day - 3600000;
+  return sql(
+    db,
+    `INSERT INTO notifications(id,user_id,circle_id,kind,body,event_key,created_at)
+ SELECT lower(hex(randomblob(16))),m.user_id,c.id,'manual_reminder',
+ 'You have ₦'||printf('%,d',${outstanding})||' left to pay. Please transfer it to your circle collector.',
+ 'manual:'||c.id||':'||?2,?1
+ FROM circles c JOIN memberships m ON m.circle_id=c.id JOIN users u ON u.id=m.user_id
+ WHERE ${eligible} AND c.id=?3 AND m.user_id IN (SELECT value FROM json_each(?4))
+ AND (${outstanding})>0 ON CONFLICT(user_id,event_key) DO NOTHING RETURNING id`,
+    now,
+    start,
+    circle,
+    JSON.stringify(ids),
+  ).all();
 }

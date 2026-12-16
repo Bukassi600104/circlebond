@@ -1,3 +1,4 @@
+import { registerNotices } from "./notices";
 import { registerLedger } from "./ledger";
 import { registerInvites } from "./invites";
 import { registerDrafts } from "./drafts";
@@ -93,6 +94,7 @@ registerCircles(api);
 registerDrafts(api);
 registerInvites(api);
 registerLedger(api);
+registerNotices(api);
 registerFees(api);
 registerUploads(api);
 root.route("/api/v1", api);
