@@ -1,8 +1,8 @@
 # BondCircle changelog
 
-## Stage 1 | 15 December 2026
+## Stage 1 | 16 December 2026
 
-- Brought the current production and full npm advisory counts to zero. See [Stage 1 evidence](docs/stages/1.md) for versions and checks.
+- Cleared the production and full npm audits, including the follow-up semver advisory. See [Stage 1 evidence](docs/stages/1.md) for versions and checks.
 - Prevented stale invitation shares during capacity changes, duplicate or stale receipt decisions, and missed reminders for circles with the same deadline.
 - Kept automatic Vercel publication from main off while the replacement service is built. This PR does not deploy Firebase data changes.
 

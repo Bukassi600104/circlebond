@@ -1,6 +1,6 @@
 # Tony's steps
 
-Updated 15 December 2026 for Stage 1. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
+Updated 16 December 2026 for Stage 1. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
 
 **Approval comes first.** The engineer must ask Tony before each billable action, DNS change, store upload or submission, switch to live payment keys, real payment or refund, real migration and deletion of real user data. A tick here does not authorise any of these. Include the scope, cost, environment and rollback plan when asking. Use local tests and sandbox accounts while approvals are pending.
 
