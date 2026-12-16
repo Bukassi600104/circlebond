@@ -2109,9 +2109,11 @@ mutation ReviewReceiptWithAudit(
       status: { in: ["active", "published"] }
       contributedAmount: { eq: $previousCircleContributedAmount }
     }
-    data: { contributedAmount: $nextCircleContributedAmount, updatedAt: $reviewedAt }
-  )
-    @check(expr: "this == 1", message: "Circle balance or status changed")
+    data: {
+      contributedAmount: $nextCircleContributedAmount
+      updatedAt: $reviewedAt
+    }
+  ) @check(expr: "this == 1", message: "Circle balance or status changed")
   receipt_update: receipt_updateMany(
     where: {
       id: { eq: $receiptId }
@@ -2126,7 +2128,10 @@ mutation ReviewReceiptWithAudit(
       reviewedAt: $reviewedAt
     }
   )
-    @check(expr: "this == 1", message: "Receipt already reviewed or unavailable")
+    @check(
+      expr: "this == 1"
+      message: "Receipt already reviewed or unavailable"
+    )
   circleMembership_update: circleMembership_updateMany(
     where: {
       circleId: { eq: $circleId }
@@ -2138,8 +2143,7 @@ mutation ReviewReceiptWithAudit(
       contributionStatus: $membershipStatus
       confirmedAmount: $nextConfirmedAmount
     }
-  )
-    @check(expr: "this == 1", message: "Member balance or membership changed")
+  ) @check(expr: "this == 1", message: "Member balance or membership changed")
   circleAuditEntry_insert(
     data: {
       circle: { id: $circleId }
