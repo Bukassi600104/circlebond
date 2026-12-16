@@ -88,3 +88,49 @@ test("Deletion needs unanimous OK or expiry without an objection", async (t) => 
     2,
   );
 });
+
+test("Support pledges cannot drop below confirmed money and closing disables member changes", async (t) => {
+  const f = await fixture();
+  t.after(f.close);
+  const a = await f.creator(),
+    b = await f.creator(),
+    id = await f.draft(a, { type: "SUPPORT", status: "ACTIVE" });
+  const run = (q, ...args) =>
+    f.db
+      .prepare(q)
+      .bind(...args)
+      .run();
+  await run(
+    "INSERT INTO memberships(circle_id,user_id,joined_at) VALUES(?,?,?)",
+    id,
+    b.id,
+    Date.now(),
+  );
+  const call = (user, path, body) =>
+    f.request("/circles/" + id + path, { token: user.token, body });
+  await run(
+    "INSERT INTO receipts(id,circle_id,user_id,amount,status,upload_id) VALUES('r',?,?,7000,'confirmed','file')",
+    id,
+    b.id,
+  );
+  assert.equal(
+    (await call(b, "/support/pledge", { amount: 6000 })).status,
+    409,
+  );
+  assert.equal(
+    (await call(b, "/support/pledge", { amount: 10000 })).status,
+    200,
+  );
+  const update = { body: "Thank you for your support." };
+  assert.equal((await call(b, "/support/updates", update)).status, 403);
+  assert.equal((await call(a, "/support/updates", update)).status, 201);
+  assert.equal((await call(b, "/support/complete", {})).status, 403);
+  assert.equal((await call(a, "/support/complete", {})).status, 200);
+  assert.equal(
+    (await call(b, "/support/pledge", { amount: 11000 })).status,
+    409,
+  );
+  const state = await (await call(a, "/lifecycle")).json();
+  assert.equal(state.status, "COMPLETED");
+  assert.ok(state.purgeAt > state.closedAt);
+});

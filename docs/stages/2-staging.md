@@ -1,6 +1,6 @@
 # Stage 2 | Cloudflare staging checkpoint
 
-16 December 2026. Stage 2 is open. Production traffic remains on the original site. No migration or live checkout is authorised.
+16 December 2026. Stage 2 is open. Production traffic remains on the original site. No Firebase migration or live checkout is authorised.
 
 ## Deployed services
 
@@ -38,9 +38,20 @@ Use the authorised Cloudflare account with the project CLI and Node 26. Run `npm
 - Two synthetic Support circles used ₦1,000 each in Monnify Sandbox. The first verification failed closed with HTTP 502 because the response used currency. The adapter now checks currency and currencyCode, requires NGN and rejects disagreements. Verifying the same payment twice returned HTTP 200 with one paid attempt and one publish transition. The second circle published automatically through the signed webhook. An unsigned callback returned HTTP 401. The temporary test handler was removed and returned HTTP 404. No live money moved.
 - Cloudflare Cron ran at 11:45:54 UTC. Resend accepted one simulated reminder for the remaining ₦50,000. Both test circles now have reminders off. No device was registered. The original push timestamp was incorrect. The dispatcher now records a skip when no device exists.
 
-## Remaining checks
+## Stage 2 checks
 
-Track [Tony's steps](../TONYS_STEPS.md). Complete the route port, per-endpoint contract tests, authentication provider checks, reminder delivery and outstanding lifecycle jobs before closing this stage. Keep Stage 3 locked.
+| Check               | Evidence                                                                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker and D1 API   | 65 original operations mapped, 96 Worker operations exercised in Miniflare, two legacy job URLs retired. The inventory checks access, missing resources, malformed requests and cache headers. Separate workflow tests cover success paths. |
+| R2                  | The 1,048,576 byte private round trip and digest are above. Local tests cover signing, completion, replay and guest proof.                                                                                                                  |
+| Sandbox publication | Two synthetic payments settled. Local webhook tests also verify that the 25th order enables one ₦15,000 upgrade.                                                                                                                            |
+| Resend and Cron     | Resend accepted the challenge and the scheduled test reminder. This was a simulator address. No physical phone received a push.                                                                                                             |
+| Retention           | Controlled D1 clock checks cover notice timing, account preservation, objection, unanimity and expiry. These tests use disposable fixtures.                                                                                                 |
+| Google credentials  | The older staging secret was disabled with Tony's approval. Google showed the replacement enabled. Cloudflare returned 200 for a fresh challenge and 401 twice for an invalid token and replay.                                             |
+
+[CI for the route port](https://github.com/Bukassi600104/circlebond/actions/runs/49926110926) passed 40 Worker tests and 426 baseline tests. The additional Support test checks that pledges cannot drop below confirmed payments and only creators may close a circle.
+
+See [Tony's steps](../TONYS_STEPS.md) for credential rotation and the later three-client sign-in check. Personal inbox delivery, real-device testing and live payments remain unverified. No Firebase data was copied.
 
 ## D1 and access verification
 
