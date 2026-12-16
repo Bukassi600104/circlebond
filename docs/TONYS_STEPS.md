@@ -1,6 +1,6 @@
 # Tony's steps
 
-Updated 16 December 2026 for Stage 2. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
+Updated 17 December 2026 for Stage 2. Each unchecked item is a future action or an unverified account step. Tick it only after checking the result. Record the date and a redacted reference in the stage report. Keep personal details, keys, authentication codes, receipts and unredacted screenshots out of Git and chat.
 
 **Approval comes first.** The engineer must ask Tony before each billable action, DNS change, store upload or submission, switch to live payment keys, real payment or refund, real migration and deletion of real user data. A tick here does not authorise any of these. Include the scope, cost, environment and rollback plan when asking. Use local tests and sandbox accounts while approvals are pending.
 
@@ -12,6 +12,8 @@ Updated 16 December 2026 for Stage 2. Each unchecked item is a future action or 
 - [ ] At release, if the former site still serves traffic, open [Vercel](https://vercel.com/dashboard), select the team that owns bondcircles.com, select the project and open **Deployments > Production**. Record the active commit and rollback deployment privately. Keep the old site available until the approved web cutover. This does not block local development.
 
 ## Stage 2 | Test services
+
+- [x] Tony approved staging migrations 0009 through 0012 and the Worker deployment. The engineer verified the running version. This approval excludes the real migration.
 
 - [x] Cloudflare CLI authorised. The [staging Worker](https://bondcircle-staging.bukassi.workers.dev/api/v1/health) uses D1 `bondcircle-staging` and private Standard R2 `bondcircle-staging-uploads`. Tony approved activation and monthly overages. A $1 notification is enabled. See [staging evidence](stages/2-staging.md).
 - [x] Cloudflare now stores the four provider settings as Secrets. Resend accepted test mail. Monnify Sandbox delivered a signed completion webhook and the test circle published automatically.

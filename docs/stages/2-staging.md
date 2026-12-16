@@ -1,8 +1,38 @@
 # Stage 2 | Cloudflare staging checkpoint
 
-16 December 2026. Stage 2 is open. Production traffic remains on the original site. No Firebase migration or live checkout is authorised.
+17 December 2026. Stage 2 acceptance checks passed. Production traffic remains on the original site. No Firebase migration or live checkout is authorised.
 
-## Deployed services
+## Final staging verification on 17 December
+
+Tony approved migrations 0009 through 0012 and the sandbox deployment only. [CI for the deployed code](https://github.com/Bukassi600104/circlebond/actions/runs/49926589758) passed 41 Worker tests and 426 baseline tests. Both audits reported zero vulnerabilities.
+
+Cloudflare flagged the database name missing from the dashboard configuration. The database IDs matched. The deploy used the local name after checking the active version, single traffic allocation, staging bucket and secret count. A readback confirmed the same D1 ID, all 11 encrypted secrets and 100% staging traffic on the new version.
+
+Selected output from the deployment and smoke checks follows. The two last requests were retried over IPv4 after a connection timeout.
+
+```text
+Applied 0009_discussion.sql
+Applied 0010_lifetime.sql
+Applied 0011_orders.sql
+Applied 0012_giving.sql
+[ { migrations: 12, tables: 40, users: 2, circles: 2 } ]
+No foreign key violations
+Current Version ID: e5295ab5-7aa7-44f3-8502-e88f271e02f6
+schedule: */15 * * * *
+Google nonce HTTP 200, valid length True
+Invalid token attempt 1 HTTP 401
+Invalid token attempt 2 HTTP 401
+health HTTP 200
+Pricing without staging access 403
+pricing HTTP 200
+me HTTP 401
+account/export HTTP 401
+owner/reports HTTP 401
+circles/unknown/aso-ebi/orders HTTP 401
+__inventory HTTP 404
+```
+
+## Earlier deployment checks
 
 - The [staging health check](https://bondcircle-staging.bukassi.workers.dev/api/v1/health) performs a D1 query. The Worker uses `ENVIRONMENT=sandbox` and `MONNIFY_MODE=sandbox`. All routes except health and the signature-checked webhook require a staging access token in addition to any session checks. Never embed that token in a released client.
 - D1 `bondcircle-staging` initially had four recorded migrations. The initial integrity check returned 40 application and migration tables, zero users, zero circles and no foreign key violations. No Firebase records were copied.
