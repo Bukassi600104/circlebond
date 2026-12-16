@@ -5,3 +5,5 @@ coverage
 *.txt
 package-lock.json
 dataconnect/.dataconnect
+worker/dist
+worker/.cloudflare

@@ -7,7 +7,7 @@ Accepted 15 December 2026. The [numbered checklist](PLAN.md#requirements-checkli
 | Brief      | Decision                                                                                                                                      | Enforcement or record                                                                                           |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | 1.1        | Stage branches, separate PRs or smaller, no push to main                                                                                      | GitHub protected main, .github/workflows/ci.yml, stage reports                                                  |
-| 1.2        | Never commit credentials or values in the example. Use local environment and Cloudflare secrets. Keep only public configuration in Expo.      | .env.example, .gitignore, worker/wrangler.jsonc bindings                                                        |
+| 1.2        | Never commit credentials or values in the example. Use local environment and Cloudflare secrets. Keep only public configuration in Expo.      | .env.example, .gitignore, worker/cloudflare.config.ts bindings                                                  |
 | 1.3        | Get Tony's explicit approval before spending, live keys, DNS changes, store submissions, real user deletion or the real migration.            | [Tony's steps](TONYS_STEPS.md), migration and release reports                                                   |
 | 1.4        | Keep precise sign-in, account and signature tasks in one running list. Use sandbox settings to continue authorised work in the current stage. | docs/TONYS_STEPS.md                                                                                             |
 | 1.5        | Friendly, plain English for Nigeria across app, website, legal and emails. No en or em dashes.                                                | apps/expo, components/legal, worker/src/email, scripts/check-copy.mjs                                           |
@@ -26,7 +26,7 @@ Accepted 15 December 2026. The [numbered checklist](PLAN.md#requirements-checkli
 | 4 files                  | Direct short lived signed uploads to private R2 for receipts, covers, profiles and fabric.                                                                                                        | server/uploads to worker/src/routes/uploads.ts, apps/expo/src/images.ts                                                               |
 | 4 accounts               | Better Auth on D1 for Google and email codes. Firebase only as a sign-in fallback for a verified gap.                                                                                             | server/auth to worker/src/routes/auth.ts, apps/expo/src/api.ts                                                                        |
 | 4 chat                   | One hibernating Durable Object with SQLite per circle.                                                                                                                                            | worker/src/CircleChat.ts, worker/src/routes/owner.ts                                                                                  |
-| 4 jobs                   | Scheduled jobs replace Vercel and CRON_SECRET. Separate account spending controls, alerts and application quotas.                                                                                 | vercel.json to worker/wrangler.jsonc, worker/src/jobs, worker/src/limits.ts                                                           |
+| 4 jobs                   | Scheduled jobs replace Vercel and CRON_SECRET. Separate account spending controls, alerts and application quotas.                                                                                 | vercel.json to worker/cloudflare.config.ts, worker/src/jobs, worker/src/limits.ts                                                     |
 | 4 payments               | Monnify hosted publish, extensions and ceremony upgrade only. Sandbox isolated from production. Verify signed webhook and transaction, settle once, refuse production without approved live keys. | server/pricing/paystack.ts to server/pricing/monnify.ts, provider.ts, settlement.ts, worker/src/routes/fees.ts                        |
 | 4 messages               | Expo Push on both phones, Resend for sign-in, reminders and retention warnings. Route support@bondcircles.com and info@bondcircles.com to Tony's Gmail after DNS approval.                        | worker/src/routes/devices.ts, worker/src/jobs/outbox.ts, worker/src/email, docs/TONYS_STEPS.md                                        |
 | 4 recovery               | Daily D1 backup to private R2 plus Time Travel. Rehearse a complete isolated restore.                                                                                                             | scripts/migration, worker/src/jobs/backup.ts, tests/worker/restore                                                                    |
@@ -48,3 +48,22 @@ Accepted 15 December 2026. The [numbered checklist](PLAN.md#requirements-checkli
 ## Implementation assumptions to verify
 
 The API stays under the existing /api/v1 prefix. Use trusted location plus a declaration for the Nigeria check, without making a Nigerian phone number mandatory. Use exact 30 day contribution blocks and calendar months for retention. Treat the 25th order as valid and require the upgrade for the next one. A separate creator sees a redacted anonymous donor receipt. Keep receipt originals private if redaction is unreliable. The platform policy checks in the plan remain open for release.
+
+### Stage 2 provider verification and ledger
+
+- worker/src/monnify.ts and fees.ts validate either currency field and reject conflicting currencies. See docs/stages/2-staging.md for the sandbox evidence.
+- worker/src/drafts.ts, invites.ts and ledger.ts use migrations 0005 to 0007 for draft versions, invitation capacity and confirmed instalments. jobs.ts distinguishes skipped push from provider acceptance.
+
+- worker/src/notices.ts and 0008_inbox.sql keep read and dismiss actions private to the recipient. Only creators can change reminder timing or slow mode. Manual reminders use confirmed payments, honour mute and deduplicate by recipient, circle and Lagos date.
+
+### Google staging sign-in
+
+worker/src/auth.ts uses the [Better Auth ID token flow](https://www.better-auth.com/docs/authentication/google) with a single use nonce. The separate web client follows [Google origin configuration](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). worker/tests/auth.test.mjs verifies locally signed identities with an isolated certificate endpoint.
+
+### Stage 2 API coverage
+
+- worker/src/discussion.ts and 0009_discussion.sql implement circle announcements, threaded comments and moderation. worker/src/accounts.ts restricts user exports, privacy requests and audited owner actions.
+- worker/src/lifetime.ts and 0010_lifetime.sql run the deadline and retention rules through the scheduled Worker. Six calendar months use Lagos time with the last valid day of the month. Warning time is exactly 30 days before clearance. The deletion job checks objections before removing a circle.
+- worker/src/orders.ts and 0011_orders.sql apply yard prices and order limits inside the database transaction. The fee adapter accepts the upgrade only after 25 orders.
+- worker/src/giving.ts, worker/src/uploads.ts, worker/src/ledger.ts and 0012_giving.sql protect nonmember receipts with a separate upload proof. Anonymous donor names are restricted to collectors.
+- worker/tests/routes.test.mjs inventories the routes in a test-only build. Legacy scheduled URLs are retired. The provider callback now uses Monnify. The normal Worker bundle has no test inventory endpoint.
