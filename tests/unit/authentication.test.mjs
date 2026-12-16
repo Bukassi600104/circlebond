@@ -140,14 +140,16 @@ test("email OTP delivery is honest and validates before challenge creation", asy
 test("registration legal review uses an in-place modal and preserves form state", async () => {
   const registration = await source("features/auth/components.tsx");
   const legal = await source("components/legal/LegalModal.tsx");
+  const overlay = await source("components/ui/DialogOverlay.tsx");
   const styles = await source("app/auth.css");
 
   assert.match(registration, /LegalModal/);
   assert.match(registration, /setLegalDocument/);
   assert.match(registration, /onAgree/);
   assert.doesNotMatch(registration, /href="\/legal\/(terms|privacy)"/);
-  assert.match(legal, /role="dialog"/);
-  assert.match(legal, /aria-modal="true"/);
+  assert.match(legal, /<DialogOverlay/);
+  assert.match(overlay, /<dialog/);
+  assert.match(overlay, /showModal\(\)/);
   assert.match(legal, /bc-legal-modal__dialog/);
   assert.match(styles, /\.bc-legal-modal[\s\S]*backdrop-filter: blur/);
   assert.match(
@@ -156,7 +158,7 @@ test("registration legal review uses an in-place modal and preserves form state"
   );
   assert.match(
     styles,
-    /\.bc-legal-modal \.bc-button[\s\S]*min-height: 2\.25rem/,
+    /\.bc-legal-modal \.bc-button[\s\S]*min-height: 2\.75rem/,
   );
   assert.match(
     styles,
@@ -186,7 +188,7 @@ test("valid OTPs never surface backend outages as invalid codes", async () => {
 
   assert.match(
     verifyRoute,
-    /Authentication service is temporarily unavailable/,
+    /Authentication could not complete\. Request a new code and try again\./,
   );
   assert.match(verifyRoute, /status: 503/);
   assert.match(developmentRunner, /emulators:start/);
@@ -318,10 +320,35 @@ test("email OTP inputs stay inside the mobile viewport without iOS focus zoom", 
   assert.doesNotMatch(smallScreenRules, /min-width:\s*2\.5rem/);
 });
 
-test("Firebase Admin stays on the Vercel-compatible dependency line", async () => {
-  const packageJson = JSON.parse(await source("package.json"));
-
-  assert.equal(packageJson.dependencies["firebase-admin"], "13.6.0");
+test("Firebase Admin stays pinned and loads the server entry points", async () => {
+  const manifest = JSON.parse(await source("package.json"));
+  const lock = JSON.parse(await source("package-lock.json"));
+  const version = manifest.dependencies["firebase-admin"];
+  assert.equal(version, "14.7.0");
+  assert.equal(lock.packages["node_modules/firebase-admin"].version, version);
+  const { initializeApp, deleteApp, SDK_VERSION } = await import(
+    "firebase-admin/app"
+  );
+  const { getAuth } = await import("firebase-admin/auth");
+  const { getDataConnect } = await import("firebase-admin/data-connect");
+  const { getStorage } = await import("firebase-admin/storage");
+  assert.equal(SDK_VERSION, version);
+  const app = initializeApp(
+    { projectId: "demo-bondcircle" },
+    "admin-import-test",
+  );
+  try {
+    assert.equal(typeof getAuth(app).verifyIdToken, "function");
+    assert.equal(typeof getStorage(app).bucket, "function");
+    const db = getDataConnect(
+      { serviceId: "demo", location: "europe-west2", connector: "demo" },
+      app,
+    );
+    assert.equal(typeof db.executeQuery, "function");
+    assert.equal(typeof db.executeMutation, "function");
+  } finally {
+    await deleteApp(app);
+  }
 });
 
 test("onboarding uses the supplied artwork and keeps its composition centered", async () => {

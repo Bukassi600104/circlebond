@@ -56,3 +56,12 @@ next-env.d.ts
 /outputs/
 /work/
 *.tsbuildinfo
+
+# Local Worker and signing credentials
+.dev.vars*
+.wrangler/
+*.p8
+*.p12
+*.jks
+*.keystore
+credentials.json

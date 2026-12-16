@@ -1,8 +1,17 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "crons": [
     {
       "path": "/api/jobs/retention",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/jobs/notifications/deadlines",
+      "schedule": "0 8 * * *"
     }
   ]
 }
