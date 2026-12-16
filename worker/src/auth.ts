@@ -145,6 +145,7 @@ export async function sendEmail(
     (env.ENVIRONMENT === "local" ? "support@bondcircles.com" : unavailable());
   if (
     env.ENVIRONMENT !== "local" &&
+    !(env.ENVIRONMENT === "sandbox" && from === "onboarding@resend.dev") &&
     !/^(?:[^<>\r\n]*<)?[\w+.-]+@bondcircles\.com>?$/i.test(from)
   )
     unavailable();

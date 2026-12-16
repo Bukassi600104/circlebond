@@ -12,7 +12,8 @@ import {
   type Bindings,
 } from "./shared";
 import { identify, registerAuth } from "./auth";
-import { registerUploads, cleanUploads } from "./uploads";
+import { runScheduled } from "./jobs";
+import { registerUploads } from "./uploads";
 
 const root = new Hono<Env>(),
   api = new Hono<Env>();
@@ -51,6 +52,19 @@ api.get("/health", async (c) => {
   return c.json({ ok: true });
 });
 api.use("*", async (c, next) => {
+  const webhook =
+    c.req.path === "/api/v1/payments/monnify/webhook" &&
+    c.req.method === "POST";
+  if (c.env.ENVIRONMENT === "sandbox" && !webhook) {
+    const expected = c.env.STAGING_ACCESS_TOKEN;
+    const supplied = c.req.header("X-Staging-Token");
+    if (!expected || !supplied || expected.length < 32) denied();
+    const enc = new TextEncoder();
+    const a = enc.encode(expected),
+      b = enc.encode(supplied);
+    if (a.byteLength !== b.byteLength || !crypto.subtle.timingSafeEqual(a, b))
+      denied();
+  }
   const origin = c.req.header("Origin");
   if (!["GET", "HEAD"].includes(c.req.method)) {
     if (
@@ -79,6 +93,6 @@ root.route("/api/v1", api);
 export default {
   fetch: root.fetch,
   async scheduled(controller: ScheduledController, env: Bindings) {
-    await cleanUploads(env, controller.scheduledTime);
+    await runScheduled(env, controller.scheduledTime);
   },
 } satisfies ExportedHandler<Bindings>;

@@ -4,6 +4,7 @@ export interface Bindings {
   DB: D1Database;
   FILES: R2Bucket;
   ENVIRONMENT: "local" | "sandbox" | "production";
+  STAGING_ACCESS_TOKEN?: string;
   APP_ORIGIN?: string;
   BETTER_AUTH_URL?: string;
   BETTER_AUTH_SECRET?: string;
