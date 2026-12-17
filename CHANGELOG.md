@@ -1,5 +1,11 @@
 # BondCircle changelog
 
+## Stage 3 | Recovery rehearsal, 17 December 2026
+
+- Added a read-only Firebase copy exporter and an isolated D1 and R2 rehearsal for accounts, contributions, orders and private images.
+- Added encrypted daily database checkpoints, independent erasure records, readback checks, rollback tests and a restored API inventory. See the [recovery evidence](docs/stages/3-recovery.md) for scope and open provider checks.
+- Recorded the fresh shared backend decision: no Firebase test accounts are imported. Verified hosted D1 Time Travel and a fresh D1 application restore from a local encrypted fixture. Hosted R2 acceptance remains open. No billing, account removal or production routing change is included.
+
 ## Stage 2 | Complete, 17 December 2026
 
 - Verified sandbox publication, webhook, Resend and scheduled email. Added draft saves, invitations, collector review, confirmed balances and separate tracking for skipped push notices.

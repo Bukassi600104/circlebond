@@ -11,6 +11,7 @@ import {
   type Bindings,
 } from "./shared";
 import { member, notify } from "./ledger";
+import { syncErasures } from "./jobs/backup";
 const day = 86400000;
 function sixMonths(now: number) {
   const d = new Date(now + 3600000),
@@ -92,10 +93,10 @@ export function registerLifetime(app: Api) {
         action,
       ).run();
       if (!result.meta.changes) conflict();
-      return c.json({
-        ok: true,
-        deleted: !!(await erase(db, now, id)).meta.changes,
-      });
+      const deleted = !!(await erase(db, now, id)).meta.changes;
+      if (deleted && c.env.BACKUPS)
+        c.executionCtx.waitUntil(syncErasures(c.env));
+      return c.json({ ok: true, deleted });
     }
     if (user !== circle.creator_id) denied();
     if (action === "delete") {

@@ -58,7 +58,7 @@ const exportsForUser = {
   receipts:
     "SELECT circle_id,id,upload_id,amount,status,reason,created_at,reviewed_at FROM receipts WHERE user_id=?",
   orders:
-    "SELECT o.id,o.circle_id,o.price,o.yards,o.status,o.created_at,d.name,d.address,d.phone,d.email FROM orders o JOIN order_contacts d ON d.order_id=o.id WHERE o.user_id=?",
+    "SELECT o.id,o.circle_id,o.price,o.yards,o.status,o.created_at,d.name,d.address,d.phone,d.email FROM orders o LEFT JOIN order_contacts d ON d.order_id=o.id WHERE o.user_id=?",
   notices:
     "SELECT kind,body,created_at,read_at FROM notifications WHERE user_id=?",
   comments: "SELECT circle_id,body,created_at FROM comments WHERE user_id=?",

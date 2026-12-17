@@ -22,6 +22,7 @@ import {
 } from "./shared";
 import { identify, registerAuth } from "./auth";
 import { runScheduled } from "./jobs";
+import { backupDaily } from "./jobs/backup";
 import { registerUploads } from "./uploads";
 
 const root = new Hono<Env>(),
@@ -111,6 +112,12 @@ root.route("/api/v1", api);
 export default {
   fetch: root.fetch,
   async scheduled(controller: ScheduledController, env: Bindings) {
-    await runScheduled(env, controller.scheduledTime);
+    try {
+      await runScheduled(env, controller.scheduledTime);
+    } finally {
+      // First successful UTC tick writes the day's archive; following ticks retry
+      // failures and advance the erasure ledger independently of message delivery.
+      await backupDaily(env, controller.scheduledTime);
+    }
   },
 } satisfies ExportedHandler<Bindings>;

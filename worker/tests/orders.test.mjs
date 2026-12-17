@@ -60,6 +60,14 @@ test("Ceremony orders enforce category prices, private delivery lists, 25 buyer 
     yards: 6,
     price: 1,
   };
+  // Historical records may lack delivery details. New orders never can.
+  for (const address of [undefined, "   "]) {
+    assert.equal((await call(b, "orders", { ...input, address })).status, 400);
+  }
+  assert.equal(
+    (await f.db.prepare("SELECT COUNT(*) n FROM orders").first()).n,
+    24,
+  );
   const order = await call(b, "orders", input);
   assert.equal(order.status, 201);
   assert.equal((await order.json()).price, 12000);
