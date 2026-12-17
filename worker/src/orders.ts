@@ -105,7 +105,7 @@ export function registerOrders(app: Api) {
     return c.json({
       options: await all(
         c.env.DB,
-        `SELECT k.id categoryId,k.name,k.price,k.gift,f.id fabricId,f.name fabricName,f.photo_id photoId,y.yards,y.price yardPrice FROM categories k JOIN circles c ON c.id=k.circle_id JOIN memberships m ON m.circle_id=k.circle_id AND m.user_id=? LEFT JOIN fabrics f ON f.category_id=k.id LEFT JOIN yard_prices y ON y.fabric_id=f.id WHERE c.id=? AND (c.creator_id=m.user_id OR m.category_id IS NULL OR k.id=m.category_id) ORDER BY k.name,f.name,y.yards`,
+        `SELECT k.id categoryId,k.name,k.price,k.gift,k.gift_upload_id giftPhotoId,f.id fabricId,f.name fabricName,f.photo_id photoId,y.yards,y.price yardPrice FROM categories k JOIN circles c ON c.id=k.circle_id JOIN memberships m ON m.circle_id=k.circle_id AND m.user_id=? LEFT JOIN fabrics f ON f.category_id=k.id LEFT JOIN yard_prices y ON y.fabric_id=f.id WHERE c.id=? AND (c.creator_id=m.user_id OR m.category_id IS NULL OR k.id=m.category_id) ORDER BY k.name,f.name,y.yards`,
         actor(c),
         id,
       ),
@@ -189,7 +189,7 @@ export function registerOrders(app: Api) {
     const circle = await ceremony(c, true);
     const orders = await all(
       c.env.DB,
-      `SELECT o.id,o.user_id userId,d.name,d.address,d.phone,d.email,k.name category,k.gift,f.name fabric,o.yards,o.price,o.status FROM orders o JOIN order_contacts d ON d.order_id=o.id JOIN categories k ON k.id=o.category_id JOIN fabrics f ON f.id=o.fabric_id WHERE o.circle_id=? ORDER BY o.created_at,o.id`,
+      `SELECT o.id,o.user_id userId,d.name,d.address,d.phone,d.email,k.name category,k.gift,f.name fabric,o.yards,o.price,o.status FROM orders o LEFT JOIN order_contacts d ON d.order_id=o.id JOIN categories k ON k.id=o.category_id LEFT JOIN fabrics f ON f.id=o.fabric_id WHERE o.circle_id=? ORDER BY o.created_at,o.id`,
       circle,
     );
     if (c.req.query("format") === "csv")

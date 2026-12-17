@@ -19,7 +19,9 @@ export async function fixture(options = {}) {
       compatibilityDate: "2026-10-01",
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: ["DB"],
-      r2Buckets: ["FILES"],
+      r2Buckets: options.bindings?.BACKUP_KEY_B64
+        ? ["FILES", "BACKUPS"]
+        : ["FILES"],
       bindings: {
         ENVIRONMENT: "local",
         BETTER_AUTH_URL: origin,
@@ -44,6 +46,7 @@ export async function fixture(options = {}) {
       .filter((s) => s.endsWith(".sql"))
       .sort()) {
       const file = await readFile(new URL(name, dir), "utf8");
+      const statements = [];
       let statement = "";
       for (const line of file.split(/\r?\n/)) {
         if (/^\s*(?:--.*)?$/.test(line)) continue;
@@ -54,10 +57,11 @@ export async function fixture(options = {}) {
             !/^\s*END;\s*$/i.test(line))
         )
           continue;
-        await db.prepare(statement.trim()).run();
+        statements.push(db.prepare(statement.trim()));
         statement = "";
       }
       assert.equal(statement.trim(), "", name);
+      if (statements.length) await db.batch(statements);
     }
     const request = (path, init = {}) => {
       const { token, body, headers, ...rest } = init;

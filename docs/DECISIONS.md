@@ -60,6 +60,16 @@ The API stays under the existing /api/v1 prefix. Use trusted location plus a dec
 
 worker/src/auth.ts uses the [Better Auth ID token flow](https://www.better-auth.com/docs/authentication/google) with a single use nonce. The separate web client follows [Google origin configuration](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). worker/tests/auth.test.mjs verifies locally signed identities with an isolated certificate endpoint.
 
+### Stage 3 recovery boundaries
+
+- Owner decision on 17 December 2026: start with an empty Cloudflare backend shared by web and mobile. Old Firebase records are tests and are not copied or deleted. The existing Firebase project stays unchanged. The legacy reader remains optional evidence, not a release gate. Do not enable billing. Hosted R2 scheduler and restore acceptance must be verified before launch under the existing allowance.
+- The engineering gate proves local synthetic import, backup behavior, restore and API checks. Cloudflare D1 Time Travel was independently verified against an unbound scratch database and returned to its original empty state. The fresh application restore also passed against hosted D1 with a local encrypted archive and 12 API smoke checks. Neither test is hosted R2 verification.
+
+- `scripts/migration/firebase.mjs` accepts only an explicitly selected frozen copy with a dedicated identity. `map.mjs` preserves the verified Firebase UID, requires an exact verified email match, retains prior legal evidence separately, and does not grant fresh marketing consent or migrate sessions or admin rights. Existing invite secrets are retired. Reissue invitations only after review.
+- `worker/migrations/0013_recovery.sql` separates historical transactions from Monnify. Original pledged amounts, selected categories, legacy order states, contact details and receipt replacement history are retained. The legacy schema has no individual yard lengths or buyer addresses. Never guess them.
+- `worker/src/jobs/backup.ts` uses the existing 15 minute schedule, a day-specific authenticated encrypted database archive and an independently advancing erasure journal in private R2. Approved upload objects remain in the separate private FILES bucket. Neither chat bodies nor temporary credentials belong in these exports.
+- `scripts/migration/restore.mjs` admits only a fresh isolated target, verifies image bytes on retries, loads rows in a transaction, restores the locally trusted triggers, replays later deletions before admission and checks relationships, totals and integrity. `worker/tests/routes.test.mjs` reruns the API inventory on a restored database. See [Stage 3](stages/3-recovery.md) for limits, approval boundaries and rollback.
+
 ### Stage 2 API coverage
 
 - worker/src/discussion.ts and 0009_discussion.sql implement circle announcements, threaded comments and moderation. worker/src/accounts.ts restricts user exports, privacy requests and audited owner actions.

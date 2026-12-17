@@ -59,8 +59,10 @@ test("Collector-only review, rejection and instalments update the ledger once", 
     );
     const r = await req(u, "/receipts", { uploadId, amount });
     assert.equal(r.status, 201);
+    const { id: receiptId } = await r.json();
+    assert.ok(receiptId);
     assert.equal((await req(u, "/receipts", { uploadId, amount })).status, 409);
-    return "/receipts/" + (await r.json()).id + "/review";
+    return "/receipts/" + receiptId + "/review";
   };
   const balance = async () => (await req(member, "/balance")).json();
   const first = await upload(member, 300);

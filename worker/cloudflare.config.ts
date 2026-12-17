@@ -1,5 +1,8 @@
 import { bindings, triggers, defineConfig } from "cf/config";
 const url = process.env.STAGING_ORIGIN;
+const backupBucket = process.env.STAGING_BACKUP_BUCKET;
+if (backupBucket && backupBucket !== "bondcircle-staging-backups")
+  throw Error("Expected a separate private staging recovery bucket");
 if (
   url &&
   !/^https:\/\/bondcircle-staging\.[a-z0-9-]+\.workers\.dev$/.test(url)
@@ -20,6 +23,7 @@ export default defineConfig({
         id: process.env.STAGING_D1_ID,
       }),
       FILES: bindings.r2({ name: "bondcircle-staging-uploads" }),
+      ...(backupBucket ? { BACKUPS: bindings.r2({ name: backupBucket }) } : {}),
       ENVIRONMENT: bindings.text("sandbox"),
       MONNIFY_MODE: bindings.text("sandbox"),
       R2_BUCKET_NAME: bindings.text("bondcircle-staging-uploads"),

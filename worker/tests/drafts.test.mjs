@@ -56,12 +56,19 @@ test("Nigeria creation, free autosave, creator allocation, version race and owne
         deadline: "2027-06-01",
       },
     });
-  const both = await Promise.all([patch(200), patch(350)]);
+  // Read each response immediately. A later fetch can discard an unread
+  // Miniflare body while the other concurrent write is still in flight.
+  const both = await Promise.all(
+    [patch(200), patch(350)].map(async (pending) => {
+      const response = await pending;
+      return { status: response.status, data: await response.json() };
+    }),
+  );
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
   const saved = (await (await f.request(path, { token })).json()).draft;
   assert.equal(
     saved.creatorAmount,
-    (await both.find((r) => r.status === 200).json()).creatorAmount,
+    both.find((r) => r.status === 200).data.creatorAmount,
   );
   assert.equal(saved.giftTitle, "Bag");
   assert.equal(saved.version, 2);

@@ -3,6 +3,8 @@ import type { Context, Hono } from "hono";
 export interface Bindings {
   DB: D1Database;
   FILES: R2Bucket;
+  BACKUPS?: R2Bucket;
+  BACKUP_KEY_B64?: string;
   ENVIRONMENT: "local" | "sandbox" | "production";
   STAGING_ACCESS_TOKEN?: string;
   APP_ORIGIN?: string;
